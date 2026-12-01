@@ -1,0 +1,2997 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Entrenador Metrológico ISO/IEC 17025 | Calibración de Transmisor de Presión (DEMO)</title>
+  <style>
+    /* =========================================================================
+       VARIABLES DE DISEÑO INDUSTRIAL / METROLÓGICO Y COMPATIBILIDAD 360 BROWSER
+       ========================================================================= */
+    :root {
+      --bg-app: #0b111a;
+      --bg-panel: #131c2a;
+      --bg-panel-alt: #192436;
+      --bg-card: #1e2b40;
+      --border-subtle: #2b3c56;
+      --border-strong: #3d5478;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-cyan: #0ea5e9;
+      --accent-teal: #14b8a6;
+      --accent-amber: #f59e0b;
+      --accent-amber-dark: #78350f;
+      --status-pass: #10b981;
+      --status-fail: #ef4444;
+      --status-warn: #f59e0b;
+      --lcd-bg: #1a2e22;
+      --lcd-text: #4ade80;
+      --lcd-dim: #14532d;
+      --fluke-yellow: #eab308;
+      --tx-blue: #1d4ed8;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "Consolas", "Courier New", Courier, monospace;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* =========================================================================
+       1. BANNER SUPERIOR FIJO DE MODO DEMOSTRACIÓN / PRUEBA Y EVALUACIÓN
+       ========================================================================= */
+    .demo-banner {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: repeating-linear-gradient(
+        -45deg,
+        #78350f,
+        #78350f 14px,
+        #92400e 14px,
+        #92400e 28px
+      );
+      border-bottom: 2px solid var(--accent-amber);
+      color: #fef3c7;
+      padding: 8px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    .demo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #451a03;
+      border: 1px solid #fbbf24;
+      color: #fde68a;
+      font-weight: 800;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      padding: 4px 10px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .demo-pulse {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background-color: #fbbf24;
+      animation: pulse 1.6s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    .demo-disclaimer {
+      font-size: 0.78rem;
+      color: #fef3c7;
+      max-width: 820px;
+    }
+
+    .demo-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* =========================================================================
+       CABECERA PRINCIPAL Y NAVEGACIÓN DE PANTALLAS
+       ========================================================================= */
+    .app-header {
+      background: linear-gradient(180deg, #131c2a 0%, #0f172a 100%);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 14px 20px;
+    }
+
+    .header-top {
+      max-width: 1440px;
+      margin: 0 auto 12px auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(135deg, #0284c7, #0d9488);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(14, 165, 233, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-title h1 {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: #f8fafc;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-title p {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .header-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .browser-chip {
+      background: rgba(14, 165, 233, 0.12);
+      border: 1px solid rgba(14, 165, 233, 0.35);
+      color: #7dd3fc;
+      font-size: 0.74rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    /* Barra de navegación por pestañas (5 Pantallas) */
+    .nav-tabs {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 1024px) {
+      .nav-tabs {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 560px) {
+      .nav-tabs {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .nav-tab-btn {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 48px;
+    }
+
+    .nav-tab-btn:hover {
+      background: var(--bg-card);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .nav-tab-btn.active {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.2), rgba(20, 184, 166, 0.15));
+      border-color: var(--accent-cyan);
+      color: #ffffff;
+      box-shadow: 0 0 0 1px rgba(14, 165, 233, 0.3);
+    }
+
+    .tab-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.8rem;
+      flex-shrink: 0;
+    }
+
+    .nav-tab-btn.active .tab-num {
+      background: var(--accent-cyan);
+      color: #0b111a;
+    }
+
+    .tab-label-group {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .tab-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tab-sub {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-tab-btn.active .tab-sub {
+      color: #bae6fd;
+    }
+
+    /* =========================================================================
+       LAYOUT PRINCIPAL: ÁREA DE PANTALLA + PANEL LATERAL TUTOR METROLÓGICO
+       ========================================================================= */
+    .workspace {
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 20px 36px 20px;
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 18px;
+      flex: 1;
+    }
+
+    @media (max-width: 1120px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .screen-container {
+      min-width: 0;
+    }
+
+    .screen {
+      display: none;
+      animation: fadeIn 0.22s ease;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =========================================================================
+       COMPONENTES GENERALES DE PANEL Y TARJETAS
+       ========================================================================= */
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .panel-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 780px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    /* Botones */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      min-height: 38px;
+      user-select: none;
+    }
+
+    .btn-primary {
+      background: var(--accent-cyan);
+      color: #082f49;
+    }
+    .btn-primary:hover {
+      background: #38bdf8;
+    }
+
+    .btn-teal {
+      background: var(--accent-teal);
+      color: #042f2e;
+    }
+    .btn-teal:hover {
+      background: #2dd4bf;
+    }
+
+    .btn-amber {
+      background: var(--accent-amber);
+      color: #451a03;
+    }
+    .btn-amber:hover {
+      background: #fbbf24;
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+    .btn-secondary:hover {
+      background: #283852;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.25);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      min-height: 30px;
+    }
+
+    /* =========================================================================
+       PANEL LATERAL: ASISTENTE / TUTOR METROLÓGICO CONTEXTUAL
+       ========================================================================= */
+    .tutor-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tutor-card {
+      background: linear-gradient(180deg, #162234 0%, #111927 100%);
+      border: 1px solid #2c4363;
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      position: sticky;
+      top: 64px;
+    }
+
+    .tutor-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .tutor-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(20, 184, 166, 0.18);
+      border: 1px solid var(--accent-teal);
+      color: var(--accent-teal);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+
+    .tutor-tip-box {
+      background: rgba(14, 165, 233, 0.08);
+      border-left: 3px solid var(--accent-cyan);
+      padding: 10px 12px;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      font-size: 0.82rem;
+      color: #e2e8f0;
+      margin-bottom: 12px;
+    }
+
+    .tutor-warning-box {
+      background: rgba(245, 158, 11, 0.1);
+      border-left: 3px solid var(--accent-amber);
+      padding: 9px 12px;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      font-size: 0.78rem;
+      color: #fde68a;
+      margin-bottom: 12px;
+    }
+
+    .progress-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .progress-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      padding: 6px 9px;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .badge-ok {
+      color: #34d399;
+      font-weight: 700;
+    }
+    .badge-pending {
+      color: #fbbf24;
+      font-weight: 600;
+    }
+
+    /* =========================================================================
+       PANTALLA 1: ESQUEMA INTERACTIVO DEL BANCO DE CALIBRACIÓN (SVG)
+       ========================================================================= */
+    .bench-wrapper {
+      background: #0a1018;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .bench-svg {
+      width: 100%;
+      height: auto;
+      max-height: 410px;
+      display: block;
+    }
+
+    .svg-hotspot {
+      cursor: pointer;
+      transition: opacity 0.2s ease, filter 0.2s ease;
+    }
+
+    .svg-hotspot:hover {
+      filter: brightness(1.18) drop-shadow(0 0 8px rgba(56, 189, 248, 0.65));
+    }
+
+    .svg-hotspot.selected rect.highlight-frame,
+    .svg-hotspot.selected circle.highlight-frame {
+      stroke: #38bdf8;
+      stroke-width: 3;
+      stroke-dasharray: 6 3;
+    }
+
+    .component-detail-card {
+      background: linear-gradient(135deg, #182336 0%, #131c2a 100%);
+      border: 1px solid var(--accent-cyan);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-top: 14px;
+    }
+
+    .tag-pill {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(14, 165, 233, 0.18);
+      color: #7dd3fc;
+      margin-bottom: 6px;
+    }
+
+    /* =========================================================================
+       PANTALLA 2: CHECKLIST INTERACTIVO Y CALCULADORA HIDROSTÁTICA
+       ========================================================================= */
+    .checklist-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px;
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .checklist-item:hover {
+      border-color: var(--border-strong);
+    }
+
+    .checklist-item.checked {
+      border-color: rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.06);
+    }
+
+    .checklist-item input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--status-pass);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .form-group label {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .form-control {
+      background: #0d1520;
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      font-family: var(--font-mono);
+      width: 100%;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--accent-cyan);
+    }
+
+    .alert-banner {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .alert-warn {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+    }
+
+    .alert-success {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #a7f3d0;
+    }
+
+    /* =========================================================================
+       PANTALLA 3: SIMULADOR DE BANCO EN VIVO (PANTALLAS LCD / FLUKE / TRANSMISOR)
+       ========================================================================= */
+    .stage-selector {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 820px) {
+      .stage-selector {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .stage-btn {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      padding: 10px;
+      border-radius: var(--radius-md);
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .stage-btn.active {
+      background: rgba(20, 184, 166, 0.16);
+      border-color: var(--accent-teal);
+      color: #f0fdfa;
+    }
+
+    .stage-btn strong {
+      display: block;
+      font-size: 0.8rem;
+      margin-bottom: 2px;
+    }
+
+    .stage-btn span {
+      font-size: 0.71rem;
+      color: var(--text-muted);
+    }
+
+    .stage-btn.active span {
+      color: #99f6e4;
+    }
+
+    /* Instrumentos Digitales Realistas */
+    .instruments-rack {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .instruments-rack {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .meter-box {
+      border-radius: var(--radius-md);
+      padding: 14px;
+      border: 2px solid #334155;
+      position: relative;
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .meter-pattern {
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border-color: #38bdf8;
+    }
+
+    .meter-tx {
+      background: linear-gradient(180deg, #1e3a8a 0%, #172554 100%);
+      border-color: #3b82f6;
+    }
+
+    .meter-fluke {
+      background: linear-gradient(180deg, #ca8a04 0%, #a16207 100%);
+      border-color: #facc15;
+    }
+
+    .meter-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .meter-fluke .meter-label {
+      color: #fef08a;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    }
+
+    .lcd-screen {
+      background: #14261c;
+      border: 3px solid #09120d;
+      border-radius: 6px;
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .lcd-screen.amber-lcd {
+      background: #271f0e;
+    }
+
+    .lcd-main-val {
+      font-size: 1.95rem;
+      font-weight: 700;
+      color: #4ade80;
+      letter-spacing: 0.03em;
+      line-height: 1.1;
+    }
+
+    .lcd-screen.amber-lcd .lcd-main-val {
+      color: #fbbf24;
+    }
+
+    .lcd-unit {
+      font-size: 0.82rem;
+      color: #86efac;
+      margin-top: 4px;
+    }
+
+    .lcd-screen.amber-lcd .lcd-unit {
+      color: #fde68a;
+    }
+
+    .lcd-sub-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      color: #6ee7b7;
+      border-top: 1px dashed rgba(74, 222, 128, 0.25);
+      margin-top: 6px;
+      padding-top: 4px;
+    }
+
+    /* Controles de Presión */
+    .pressure-controls {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+
+    .step-buttons-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0;
+    }
+
+    .step-btn {
+      background: #0f172a;
+      border: 1px solid var(--border-strong);
+      color: #e2e8f0;
+      padding: 7px 11px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .step-btn:hover {
+      border-color: var(--accent-cyan);
+      background: #1e293b;
+    }
+
+    .step-btn.active-step {
+      background: var(--accent-cyan);
+      color: #082f49;
+      border-color: var(--accent-cyan);
+    }
+
+    /* Tablas metrológicas */
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      text-align: right;
+    }
+
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    th {
+      background: #0f172a;
+      color: var(--text-secondary);
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 0.71rem;
+      letter-spacing: 0.03em;
+    }
+
+    td {
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+    }
+
+    th:first-child, td:first-child,
+    th:nth-child(2), td:nth-child(2) {
+      text-align: left;
+      font-family: var(--font-sans);
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .pill-pass {
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-family: var(--font-sans);
+      font-size: 0.71rem;
+    }
+
+    .pill-fail {
+      background: rgba(239, 68, 68, 0.16);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-family: var(--font-sans);
+      font-size: 0.71rem;
+    }
+
+    .pill-indet {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-family: var(--font-sans);
+      font-size: 0.71rem;
+    }
+
+    /* =========================================================================
+       PANTALLA 4: GRÁFICO DE REGLA DE DECISIÓN E INCERTIDUMBRE (GUM)
+       ========================================================================= */
+    .guard-chart-container {
+      background: #0c131d;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-top: 12px;
+    }
+
+    .decision-row {
+      display: grid;
+      grid-template-columns: 110px 1fr 120px;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 0.78rem;
+    }
+
+    @media (max-width: 640px) {
+      .decision-row {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+    }
+
+    .track-bar {
+      position: relative;
+      height: 28px;
+      background: #172233;
+      border-radius: 6px;
+      border: 1px solid #2b3c56;
+      overflow: hidden;
+    }
+
+    .tolerance-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(16, 185, 129, 0.12);
+      border-left: 2px dashed #10b981;
+      border-right: 2px dashed #10b981;
+    }
+
+    .guard-zone-left, .guard-zone-right {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(245, 158, 11, 0.16);
+    }
+
+    .zero-axis {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 1px;
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    .uncertainty-interval {
+      position: absolute;
+      top: 8px;
+      height: 12px;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .error-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #0b111a;
+    }
+
+    /* =========================================================================
+       PANTALLA 5: GUÍA PASO A PASO Y QUIZ DE EVALUACIÓN
+       ========================================================================= */
+    .step-guide-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 780px) {
+      .step-guide-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .guide-step-card {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      gap: 12px;
+    }
+
+    .guide-step-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(14, 165, 233, 0.18);
+      border: 1px solid var(--accent-cyan);
+      color: #7dd3fc;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+    }
+
+    .quiz-question-card {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .quiz-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      background: #0f172a;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 0.82rem;
+      transition: all 0.15s ease;
+    }
+
+    .quiz-option:hover {
+      border-color: var(--accent-cyan);
+    }
+
+    .quiz-option.correct {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: #10b981;
+      color: #a7f3d0;
+    }
+
+    .quiz-option.incorrect {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: #ef4444;
+      color: #fecaca;
+    }
+
+    .quiz-feedback {
+      margin-top: 8px;
+      font-size: 0.78rem;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-secondary);
+    }
+
+    /* Constancia DEMO */
+    .certificate-demo {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      border: 2px dashed var(--accent-amber);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      margin-top: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .certificate-watermark {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-18deg);
+      font-size: 2.6rem;
+      font-weight: 900;
+      color: rgba(245, 158, 11, 0.09);
+      white-space: nowrap;
+      pointer-events: none;
+      letter-spacing: 0.1em;
+    }
+
+    /* Modal / Toast de notificación sin alert() */
+    .toast-box {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 2000;
+      background: #1e293b;
+      border: 1px solid var(--accent-cyan);
+      color: #f8fafc;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+      font-size: 0.82rem;
+      max-width: 360px;
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .footer-disclaimer {
+      background: #080c12;
+      border-top: 1px solid var(--border-subtle);
+      padding: 14px 20px;
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =======================================================================
+       1. BANNER SUPERIOR FIJO DE MODO DEMOSTRACIÓN / PRUEBA Y EVALUACIÓN
+       ======================================================================= -->
+  <div class="demo-banner" role="region" aria-label="Aviso de modo demostración">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+      <span class="demo-badge">
+        <span class="demo-pulse"></span>
+        MODO DEMOSTRACIÓN — APLICACIÓN EN FASE DE PRUEBA Y EVALUACIÓN TÉCNICA (ISO/IEC 17025)
+      </span>
+      <span class="demo-disclaimer">
+        <strong>Aviso Legal / Didáctico:</strong> Simulador interactivo de entrenamiento metrológico en prueba y evaluación. No es válido para emisión de certificados oficiales ni ensayos de laboratorio acreditados.
+      </span>
+    </div>
+    <div class="demo-actions">
+      <button type="button" class="btn btn-sm btn-secondary" onclick="exportSessionSummary()" title="Copiar resumen de práctica al portapapeles">
+        Copiar Resumen
+      </button>
+      <button type="button" class="btn btn-sm btn-danger" onclick="confirmResetApp()" title="Reiniciar datos guardados en localStorage">
+        Reiniciar Práctica
+      </button>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       CABECERA Y NAVEGACIÓN POR PANTALLAS
+       ======================================================================= -->
+  <header class="app-header">
+    <div class="header-top">
+      <div class="brand-block">
+        <div class="brand-icon">17025</div>
+        <div class="brand-title">
+          <h1>Entrenador Metrológico: Calibración de Transmisor de Presión (4–20 mA)</h1>
+          <p>Guía interactiva de paneles, lazo de corriente, incertidumbre GUM y regla de decisión</p>
+        </div>
+      </div>
+      <div class="header-meta">
+        <span class="browser-chip">Optimizado 360 Extreme Browser &bull; Guardado Local Activo</span>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Pantallas de entrenamiento">
+      <button type="button" class="nav-tab-btn active" data-screen="screen1" onclick="switchScreen('screen1')">
+        <span class="tab-num">1</span>
+        <div class="tab-label-group">
+          <span class="tab-title">Panel &amp; Banco</span>
+          <span class="tab-sub">Esquema interactivo de montaje</span>
+        </div>
+      </button>
+
+      <button type="button" class="nav-tab-btn" data-screen="screen2" onclick="switchScreen('screen2')">
+        <span class="tab-num">2</span>
+        <div class="tab-label-group">
+          <span class="tab-title">Verificación Previa</span>
+          <span class="tab-sub">Trazabilidad, &Delta;h y fugas</span>
+        </div>
+      </button>
+
+      <button type="button" class="nav-tab-btn" data-screen="screen3" onclick="switchScreen('screen3')">
+        <span class="tab-num">3</span>
+        <div class="tab-label-group">
+          <span class="tab-title">Simulador en Vivo</span>
+          <span class="tab-sub">As-Found, Ajuste y As-Left</span>
+        </div>
+      </button>
+
+      <button type="button" class="nav-tab-btn" data-screen="screen4" onclick="switchScreen('screen4')">
+        <span class="tab-num">4</span>
+        <div class="tab-label-group">
+          <span class="tab-title">Incertidumbre &amp; Decisión</span>
+          <span class="tab-sub">Cálculo GUM y Banda de Guarda</span>
+        </div>
+      </button>
+
+      <button type="button" class="nav-tab-btn" data-screen="screen5" onclick="switchScreen('screen5')">
+        <span class="tab-num">5</span>
+        <div class="tab-label-group">
+          <span class="tab-title">Guía &amp; Evaluación</span>
+          <span class="tab-sub">6 Pasos + Quiz Práctico</span>
+        </div>
+      </button>
+    </nav>
+  </header>
+
+  <!-- =======================================================================
+       ÁREA PRINCIPAL DE TRABAJO + TUTOR METROLÓGICO LATERAL
+       ======================================================================= -->
+  <main class="workspace">
+    <div class="screen-container">
+
+      <!-- =====================================================================
+           PANTALLA 1: PANEL DE CONTROL & ESQUEMA DEL BANCO DE CALIBRACIÓN
+           ===================================================================== -->
+      <section id="screen1" class="screen active" aria-labelledby="s1-title">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 id="s1-title" class="panel-title">Esquema Interactivo del Banco de Calibración (ISO/IEC 17025)</h2>
+              <p class="panel-subtitle">Haz clic sobre cada equipo del montaje para inspeccionar su función metrológica, variables críticas y errores frecuentes.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="switchScreen('screen2')">
+              Continuar a Verificación Previa &rarr;
+            </button>
+          </div>
+
+          <!-- Diagrama SVG Interactivo basado en la fotografía y guía técnica -->
+          <div class="bench-wrapper">
+            <svg class="bench-svg" viewBox="0 0 920 390" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama del banco de calibración de transmisor de presión">
+              <!-- Fondo técnico con cuadrícula sutil -->
+              <defs>
+                <pattern id="gridPattern" width="24" height="24" patternUnits="userSpaceOnUse">
+                  <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#162234" stroke-width="1"/>
+                </pattern>
+              </defs>
+              <rect width="920" height="390" fill="#0b121d"/>
+              <rect width="920" height="390" fill="url(#gridPattern)"/>
+
+              <!-- Mesa de banco -->
+              <rect x="20" y="335" width="880" height="18" rx="4" fill="#1e293b" stroke="#334155"/>
+              <text x="35" y="372" fill="#64748b" font-size="11" font-family="monospace">BANCO DE METROLOGÍA DE PRESIÓN — CONFIGURACIÓN DE REFERENCIA (LAZO 4-20 mA + PATRÓN TRAZABLE)</text>
+
+              <!-- Tubería Neumática / Hidráulica -->
+              <path d="M 185 275 L 365 275 L 365 175" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linejoin="round"/>
+              <path d="M 365 275 L 520 275" fill="none" stroke="#38bdf8" stroke-width="6"/>
+              <text x="235" y="264" fill="#7dd3fc" font-size="11" font-family="monospace">Línea de Presión (P)</text>
+
+              <!-- Cableado Eléctrico Lazo 24V DC y mA -->
+              <!-- Positivo Fuente (+24V) a Transmisor (+) -->
+              <path d="M 730 105 L 610 105 L 610 190 L 235 190" fill="none" stroke="#ef4444" stroke-width="3.5"/>
+              <!-- Negativo Transmisor (-) a Multímetro (mA+) -->
+              <path d="M 235 215 L 555 215 L 555 295 L 620 295" fill="none" stroke="#f59e0b" stroke-width="3.5"/>
+              <!-- COM Multímetro a Negativo Fuente (0V) -->
+              <path d="M 760 295 L 820 295 L 820 135 L 795 135" fill="none" stroke="#94a3b8" stroke-width="3.5"/>
+
+              <!-- 1. TRANSMISOR DE PRESIÓN BAJO PRUEBA (IBC) -->
+              <g id="hs-tx" class="svg-hotspot selected" onclick="selectComponent('tx')">
+                <rect class="highlight-frame" x="95" y="65" width="160" height="265" rx="10" fill="rgba(29, 78, 216, 0.12)" stroke="#3b82f6" stroke-width="1.5"/>
+                <!-- Cuerpo azul industrial -->
+                <circle cx="175" cy="135" r="52" fill="#1d4ed8" stroke="#60a5fa" stroke-width="3"/>
+                <circle cx="175" cy="135" r="38" fill="#0f172a" stroke="#93c5fd" stroke-width="2"/>
+                <!-- Display LCD local -->
+                <rect x="147" y="120" width="56" height="28" rx="4" fill="#14261c" stroke="#22c55e" stroke-width="1.5"/>
+                <text x="175" y="137" fill="#4ade80" font-size="12" font-weight="bold" font-family="monospace" text-anchor="middle">0.589</text>
+                <text x="175" y="146" fill="#86efac" font-size="8" font-family="monospace" text-anchor="middle">MPa / 58.9%</text>
+                <!-- Cuello y celda de proceso -->
+                <rect x="155" y="187" width="40" height="45" rx="4" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+                <rect x="140" y="232" width="70" height="58" rx="6" fill="#475569" stroke="#cbd5e1" stroke-width="2"/>
+                <!-- Brida base -->
+                <rect x="125" y="290" width="100" height="42" rx="4" fill="#64748b" stroke="#e2e8f0" stroke-width="2"/>
+                <text x="175" y="54" fill="#93c5fd" font-size="12" font-weight="bold" text-anchor="middle">1. TRANSMISOR (IBC)</text>
+              </g>
+
+              <!-- 2. MANÓMETRO / PATRÓN DE REFERENCIA TRAZABLE -->
+              <g id="hs-pattern" class="svg-hotspot" onclick="selectComponent('pattern')">
+                <rect class="highlight-frame" x="295" y="30" width="145" height="175" rx="10" fill="rgba(20, 184, 166, 0.1)" stroke="#14b8a6" stroke-width="1.5"/>
+                <circle cx="367" cy="105" r="48" fill="#e2e8f0" stroke="#0d9488" stroke-width="4"/>
+                <circle cx="367" cy="105" r="40" fill="#f8fafc" stroke="#94a3b8" stroke-width="1"/>
+                <!-- Aguja y escala -->
+                <line x1="367" y1="105" x2="392" y2="82" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="367" cy="105" r="5" fill="#0f172a"/>
+                <rect x="339" y="122" width="56" height="16" rx="3" fill="#0f172a"/>
+                <text x="367" y="133" fill="#38bdf8" font-size="10" font-weight="bold" font-family="monospace" text-anchor="middle">0.5888 MPa</text>
+                <rect x="357" y="153" width="20" height="25" fill="#94a3b8"/>
+                <text x="367" y="22" fill="#5eead4" font-size="12" font-weight="bold" text-anchor="middle">2. PATRÓN DE PRESIÓN</text>
+              </g>
+
+              <!-- 3. COLECTOR NEUMÁTICO/HIDRÁULICO Y VÁLVULA DE PURGA -->
+              <g id="hs-manifold" class="svg-hotspot" onclick="selectComponent('manifold')">
+                <rect class="highlight-frame" x="315" y="225" width="215" height="105" rx="10" fill="rgba(56, 189, 248, 0.08)" stroke="#0284c7" stroke-width="1.5"/>
+                <rect x="345" y="255" width="155" height="44" rx="6" fill="#334155" stroke="#38bdf8" stroke-width="2"/>
+                <!-- Válvulas de aislamiento y purga -->
+                <circle cx="375" cy="245" r="10" fill="#0284c7" stroke="#bae6fd" stroke-width="2"/>
+                <circle cx="422" cy="245" r="10" fill="#0284c7" stroke="#bae6fd" stroke-width="2"/>
+                <circle cx="470" cy="245" r="10" fill="#ef4444" stroke="#fecaca" stroke-width="2"/>
+                <text x="422" y="282" fill="#f8fafc" font-size="11" font-weight="bold" font-family="monospace" text-anchor="middle">COLECTOR / PURGA</text>
+                <text x="422" y="320" fill="#7dd3fc" font-size="11" font-weight="bold" text-anchor="middle">3. COLECTOR &amp; ESTANQUEIDAD</text>
+              </g>
+
+              <!-- 4. FUENTE DE ALIMENTACIÓN DE LAZO 24 V DC -->
+              <g id="hs-psu" class="svg-hotspot" onclick="selectComponent('psu')">
+                <rect class="highlight-frame" x="640" y="35" width="235" height="125" rx="10" fill="rgba(168, 85, 247, 0.1)" stroke="#a855f7" stroke-width="1.5"/>
+                <rect x="660" y="60" width="195" height="85" rx="6" fill="#1e293b" stroke="#c084fc" stroke-width="2"/>
+                <rect x="675" y="74" width="110" height="32" rx="4" fill="#090d16" stroke="#475569"/>
+                <text x="730" y="95" fill="#38bdf8" font-size="15" font-weight="bold" font-family="monospace" text-anchor="middle">24.00 V DC</text>
+                <circle cx="812" cy="85" r="7" fill="#ef4444"/>
+                <text x="812" y="88" fill="#fff" font-size="9" font-weight="bold" text-anchor="middle">+</text>
+                <circle cx="835" cy="85" r="7" fill="#64748b"/>
+                <text x="835" y="88" fill="#fff" font-size="9" font-weight="bold" text-anchor="middle">-</text>
+                <text x="757" y="132" fill="#cbd5e1" font-size="10" font-family="monospace" text-anchor="middle">ALIMENTACIÓN LAZO + R_carga</text>
+                <text x="757" y="26" fill="#d8b4fe" font-size="12" font-weight="bold" text-anchor="middle">4. FUENTE DE LAZO 24 V DC</text>
+              </g>
+
+              <!-- 5. MULTÍMETRO / CALIBRADOR DE LAZO EN SERIE (mA) -->
+              <g id="hs-fluke" class="svg-hotspot" onclick="selectComponent('fluke')">
+                <rect class="highlight-frame" x="605" y="185" width="185" height="145" rx="10" fill="rgba(234, 179, 8, 0.12)" stroke="#eab308" stroke-width="1.5"/>
+                <rect x="625" y="205" width="145" height="112" rx="8" fill="#ca8a04" stroke="#fef08a" stroke-width="2"/>
+                <rect x="639" y="218" width="117" height="44" rx="4" fill="#14261c" stroke="#0f172a" stroke-width="2"/>
+                <text x="697" y="246" fill="#4ade80" font-size="19" font-weight="bold" font-family="monospace" text-anchor="middle">13.42 mA</text>
+                <text x="697" y="258" fill="#86efac" font-size="8" font-family="monospace" text-anchor="middle">DC mA SERIE (58.88%)</text>
+                <!-- Bornes mA y COM -->
+                <circle cx="665" cy="292" r="8" fill="#dc2626" stroke="#fff" stroke-width="1.5"/>
+                <text x="665" y="309" fill="#fef08a" font-size="9" font-weight="bold" text-anchor="middle">mA</text>
+                <circle cx="730" cy="292" r="8" fill="#1e293b" stroke="#fff" stroke-width="1.5"/>
+                <text x="730" y="309" fill="#fef08a" font-size="9" font-weight="bold" text-anchor="middle">COM</text>
+                <text x="697" y="177" fill="#fde047" font-size="12" font-weight="bold" text-anchor="middle">5. MULTÍMETRO / CALIBRADOR</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Ficha Técnica Dinámica del Componente Seleccionado -->
+          <div id="componentDetailCard" class="component-detail-card">
+            <!-- Se rellena dinámicamente mediante JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           PANTALLA 2: VERIFICACIÓN PREVIA & VARIABLES CRÍTICAS
+           ===================================================================== -->
+      <section id="screen2" class="screen" aria-labelledby="s2-title">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 id="s2-title" class="panel-title">Verificación Previa, Condiciones Ambientales y Cabeza Hidrostática</h2>
+              <p class="panel-subtitle">Requisitos de precondicionamiento bajo ISO/IEC 17025 antes de iniciar el ciclo de calibración.</p>
+            </div>
+            <button type="button" class="btn btn-teal btn-sm" onclick="attemptGoToSimulator()">
+              Ir al Simulador de Banco &rarr;
+            </button>
+          </div>
+
+          <div id="prereqAlertBanner" class="alert-banner alert-warn">
+            <span><strong>Bloqueo Preventivo Activo:</strong> Completa al menos la verificación de trazabilidad de patrones y la prueba de hermeticidad/estanqueidad antes de presurizar en el simulador.</span>
+            <button type="button" class="btn btn-sm btn-amber" onclick="completeAllChecklist()">Marcar Todo Verificado (Demo)</button>
+          </div>
+
+          <div class="grid-2">
+            <!-- Columna Izquierda: Checklist Obligatorio -->
+            <div>
+              <h3 style="font-size: 0.9rem; margin-bottom: 10px; color: #7dd3fc;">1. Lista de Verificación Metrológica (Pre-Calibración)</h3>
+
+              <label class="checklist-item" id="chk-box-id">
+                <input type="checkbox" id="chk-id" onchange="toggleChecklist('id', this.checked)" />
+                <div>
+                  <strong style="font-size: 0.84rem; display: block;">Identificación Unívoca del Ítem Bajo Calibración (IBC)</strong>
+                  <span style="font-size: 0.76rem; color: var(--text-secondary);">Verificar TAG, marca, modelo, número de serie, rango (LRV/URV) y clase de exactitud del transmisor.</span>
+                </div>
+              </label>
+
+              <label class="checklist-item" id="chk-box-traceability">
+                <input type="checkbox" id="chk-traceability" onchange="toggleChecklist('traceability', this.checked)" />
+                <div>
+                  <strong style="font-size: 0.84rem; display: block;">Trazabilidad Metrológica Ininterrumpida al SI (Obligatorio)</strong>
+                  <span style="font-size: 0.76rem; color: var(--text-secondary);">Confirmar certificados vigentes del patrón de presión y del multímetro/calibrador de lazo.</span>
+                </div>
+              </label>
+
+              <label class="checklist-item" id="chk-box-loop">
+                <input type="checkbox" id="chk-loop" onchange="toggleChecklist('loop', this.checked)" />
+                <div>
+                  <strong style="font-size: 0.84rem; display: block;">Lazo de Corriente 24 V DC y Resistencia de Carga</strong>
+                  <span style="font-size: 0.76rem; color: var(--text-secondary);">Alimentación nominal de 24 V DC estable y multímetro intercalado en serie (bornes mA / COM).</span>
+                </div>
+              </label>
+
+              <label class="checklist-item" id="chk-box-leak">
+                <input type="checkbox" id="chk-leak" onchange="toggleChecklist('leak', this.checked)" />
+                <div>
+                  <strong style="font-size: 0.84rem; display: block;">Purga y Prueba de Hermeticidad / Estanqueidad (Obligatorio)</strong>
+                  <span style="font-size: 0.76rem; color: var(--text-secondary);">Presurizar al 100% del span, cerrar válvulas y verificar ausencia de caída de presión por fugas.</span>
+                </div>
+              </label>
+            </div>
+
+            <!-- Columna Derecha: Condiciones Ambientales y Calculadora Cabeza Hidrostática -->
+            <div>
+              <h3 style="font-size: 0.9rem; margin-bottom: 10px; color: #5eead4;">2. Registro Ambiental (Inicio de Prueba)</h3>
+              <div class="card" style="margin-bottom: 14px;">
+                <div class="grid-3">
+                  <div class="form-group">
+                    <label for="envTemp">Temp. Ambiente (°C)</label>
+                    <input type="number" step="0.1" id="envTemp" class="form-control" value="21.5" onchange="saveEnvData()" />
+                  </div>
+                  <div class="form-group">
+                    <label for="envHum">Humedad Rel. (%HR)</label>
+                    <input type="number" step="0.5" id="envHum" class="form-control" value="48.0" onchange="saveEnvData()" />
+                  </div>
+                  <div class="form-group">
+                    <label for="envBaro">Presión Barom. (hPa)</label>
+                    <input type="number" step="0.5" id="envBaro" class="form-control" value="1013.2" onchange="saveEnvData()" />
+                  </div>
+                </div>
+                <p style="font-size: 0.74rem; color: var(--text-muted);">
+                  La estabilidad térmica evita deriva del cero en la celda piezoresistiva/capacitiva durante la corrida.
+                </p>
+              </div>
+
+              <h3 style="font-size: 0.9rem; margin-bottom: 10px; color: #fbbf24;">3. Calculadora de Corrección por Cabeza Hidrostática (&Delta;P)</h3>
+              <div class="card">
+                <p style="font-size: 0.76rem; color: var(--text-secondary); margin-bottom: 10px;">
+                  Fórmula: <code style="color: #fde68a;">&Delta;P = &rho; &times; g &times; &Delta;h</code> (donde <code>g = 9.80665 m/s²</code>). Crítico cuando se emplean líquidos (agua/aceite) y existe desnivel entre patrón y transmisor.
+                </p>
+                <div class="grid-2">
+                  <div class="form-group">
+                    <label for="fluidDensity">Fluido de Trabajo (&rho; en kg/m³)</label>
+                    <select id="fluidDensity" class="form-control" onchange="calcHydrostatic()">
+                      <option value="1.2">Aire / Nitrógeno (~1.2 kg/m³)</option>
+                      <option value="998.2" selected>Agua destilada 20°C (998.2 kg/m³)</option>
+                      <option value="860.0">Aceite hidráulico (860.0 kg/m³)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="deltaH">Diferencia de Altura &Delta;h (cm)</label>
+                    <input type="number" step="1" id="deltaH" class="form-control" value="25" oninput="calcHydrostatic()" />
+                  </div>
+                </div>
+                <div id="hydroResult" style="background: #0d1520; padding: 10px; border-radius: 6px; border: 1px solid #334155; font-family: var(--font-mono); font-size: 0.8rem; color: #38bdf8;">
+                  <!-- Calculado dinámicamente -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           PANTALLA 3: SIMULADOR DE BANCO EN VIVO (AS-FOUND, AJUSTE, AS-LEFT)
+           ===================================================================== -->
+      <section id="screen3" class="screen" aria-labelledby="s3-title">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 id="s3-title" class="panel-title">Simulador de Banco en Vivo: Toma de Datos y Ajuste</h2>
+              <p class="panel-subtitle">Ejecuta las etapas metrológicas: Ejercitación &rarr; As-Found &rarr; Ajuste (si excede EMT) &rarr; As-Left.</p>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+              <button type="button" class="btn btn-amber btn-sm" onclick="injectFaultScenario()" title="Simula un transmisor con deriva de cero, error de span e histéresis">
+                Simular Equipo Descalibrado
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="clearCurrentStageRecords()">
+                Limpiar Tabla Etapa Actual
+              </button>
+            </div>
+          </div>
+
+          <!-- Configuración rápida del Transmisor Bajo Calibración -->
+          <div class="card" style="margin-bottom: 14px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="cfgUnit">Unidad Ingeniería</label>
+                <select id="cfgUnit" class="form-control" onchange="updateTransmitterConfig()">
+                  <option value="bar">bar</option>
+                  <option value="MPa">MPa</option>
+                  <option value="psi">psi</option>
+                  <option value="kPa">kPa</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="cfgLRV">LRV (0% Span)</label>
+                <input type="number" step="0.1" id="cfgLRV" class="form-control" value="0" onchange="updateTransmitterConfig()" />
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="cfgURV">URV (100% Span)</label>
+                <input type="number" step="0.1" id="cfgURV" class="form-control" value="10" onchange="updateTransmitterConfig()" />
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="cfgClass">Clase Exactitud (% Span)</label>
+                <select id="cfgClass" class="form-control" onchange="updateTransmitterConfig()">
+                  <option value="0.25">&plusmn;0.25% Span (&plusmn;0.040 mA)</option>
+                  <option value="0.50" selected>&plusmn;0.50% Span (&plusmn;0.080 mA)</option>
+                  <option value="0.10">&plusmn;0.10% Span (&plusmn;0.016 mA)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Selector de Etapa Operativa ISO/IEC 17025 -->
+          <div class="stage-selector" role="tablist" aria-label="Etapas de calibración">
+            <button type="button" class="stage-btn" data-stage="exercise" onclick="setCalibrationStage('exercise')">
+              <strong>1. Ejercitación</strong>
+              <span>Ciclo 0%&rarr;100%&rarr;0% previo</span>
+            </button>
+            <button type="button" class="stage-btn active" data-stage="asfound" onclick="setCalibrationStage('asfound')">
+              <strong>2. As-Found</strong>
+              <span>Tal como se encontró</span>
+            </button>
+            <button type="button" class="stage-btn" data-stage="adjust" onclick="setCalibrationStage('adjust')">
+              <strong>3. Ajuste Cero/Span</strong>
+              <span>Solo si excede tolerancia</span>
+            </button>
+            <button type="button" class="stage-btn" data-stage="asleft" onclick="setCalibrationStage('asleft')">
+              <strong>4. As-Left</strong>
+              <span>Calibración final</span>
+            </button>
+          </div>
+
+          <!-- Panel de Ajuste de Cero y Span (Visible solo en etapa 'adjust') -->
+          <div id="adjustmentPanel" class="card" style="display: none; border-color: var(--accent-amber); margin-bottom: 14px;">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px;">
+              <div>
+                <strong style="color: #fbbf24; font-size: 0.88rem;">Panel de Ajuste del Transmisor (Trim de Cero LRV y Amplitud URV)</strong>
+                <p style="font-size: 0.76rem; color: var(--text-secondary);">Aplica presión al 0% para ajustar Cero (4.000 mA) y al 100% para ajustar Span (20.000 mA).</p>
+              </div>
+              <button type="button" class="btn btn-teal btn-sm" onclick="performAutoTrim()">
+                Ejecutar Trim Automático Cero &amp; Span
+              </button>
+            </div>
+            <div class="grid-2">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="trimZeroInput">Compensación de Cero (mA): <span id="trimZeroVal">0.000</span> mA</label>
+                <input type="range" id="trimZeroInput" min="-0.50" max="0.50" step="0.005" value="0" oninput="manualTrimUpdate()" />
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="trimSpanInput">Compensación de Span (%): <span id="trimSpanVal">0.00</span> %</label>
+                <input type="range" id="trimSpanInput" min="-3.0" max="3.0" step="0.05" value="0" oninput="manualTrimUpdate()" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Pantallas de Instrumentos en Vivo -->
+          <div class="instruments-rack">
+            <!-- Patrón de Presión -->
+            <div class="meter-box meter-pattern">
+              <div class="meter-label">
+                <span style="color: #7dd3fc;">PATRÓN DE PRESIÓN TRAZABLE</span>
+                <span id="dirBadge" style="font-size: 0.68rem; background: rgba(56,189,248,0.2); color: #bae6fd; padding: 2px 6px; border-radius: 4px;">ASCENDENTE &uarr;</span>
+              </div>
+              <div class="lcd-screen">
+                <div class="lcd-main-val" id="dispPatternPressure">0.000</div>
+                <div class="lcd-unit" id="dispPatternUnit">bar (0.0% Span)</div>
+                <div class="lcd-sub-bar">
+                  <span>I teórica: <strong id="dispIdealMa">4.000 mA</strong></span>
+                  <span>EMT: <strong id="dispEmtMa">&plusmn;0.080 mA</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Multímetro / Calibrador Fluke (Salida mA) -->
+            <div class="meter-box meter-fluke">
+              <div class="meter-label">
+                <span>MULTÍMETRO LAZO (SERIE mA)</span>
+                <span style="font-size: 0.68rem; background: rgba(0,0,0,0.35); color: #fef08a; padding: 2px 6px; border-radius: 4px;">24.0 V DC</span>
+              </div>
+              <div class="lcd-screen amber-lcd">
+                <div class="lcd-main-val" id="dispMeasuredMa">4.000</div>
+                <div class="lcd-unit">mA DC (Lazo Analógico)</div>
+                <div class="lcd-sub-bar" style="color: #fde68a; border-color: rgba(251,191,36,0.25);">
+                  <span>Error: <strong id="dispErrorMa">0.000 mA</strong></span>
+                  <span>Error %: <strong id="dispErrorPct">0.00%</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Indicación LCD Local del Transmisor -->
+            <div class="meter-box meter-tx">
+              <div class="meter-label">
+                <span style="color: #bfdbfe;">DISPLAY LCD TRANSMISOR (IBC)</span>
+                <span style="font-size: 0.68rem; background: rgba(59,130,246,0.25); color: #dbeafe; padding: 2px 6px; border-radius: 4px;">VARIABLE PV</span>
+              </div>
+              <div class="lcd-screen">
+                <div class="lcd-main-val" id="dispTxLcd">0.000</div>
+                <div class="lcd-unit" id="dispTxUnit">bar (Indicación Local)</div>
+                <div class="lcd-sub-bar">
+                  <span>Estado: <strong id="dispLiveConformity">CONFORME</strong></span>
+                  <span>Histéresis act.: <strong id="dispHystVal">0.000 mA</strong></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Controles de Presión del Colector -->
+          <div class="pressure-controls">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
+              <strong style="font-size: 0.84rem; color: #f1f5f9;">Control de Presión Aplicada (Escalones de Calibración 0% &rarr; 100% &rarr; 0%)</strong>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <label for="fineSlider" style="font-size: 0.76rem; color: var(--text-secondary);">Ajuste fino (% Span):</label>
+                <input type="range" id="fineSlider" min="0" max="100" step="0.5" value="0" oninput="setPressurePercent(parseFloat(this.value), null)" style="width: 140px;" />
+              </div>
+            </div>
+
+            <div class="step-buttons-row" aria-label="Escalones ascendentes y descendentes">
+              <button type="button" class="step-btn active-step" onclick="setPressurePercent(0, 'ASC')">0% &uarr;</button>
+              <button type="button" class="step-btn" onclick="setPressurePercent(25, 'ASC')">25% &uarr;</button>
+              <button type="button" class="step-btn" onclick="setPressurePercent(50, 'ASC')">50% &uarr;</button>
+              <button type="button" class="step-btn" onclick="setPressurePercent(75, 'ASC')">75% &uarr;</button>
+              <button type="button" class="step-btn" onclick="setPressurePercent(100, 'ASC')">100% (Tope)</button>
+              <button type="button" class="step-btn" onclick="setPressurePercent(75, 'DESC')">75% &darr;</button>
+              <button type="button" class="step-btn" onclick="setPressurePercent(50, 'DESC')">50% &darr;</button>
+              <button type="button" class="step-btn" onclick="setPressurePercent(25, 'DESC')">25% &darr;</button>
+              <button type="button" class="step-btn" onclick="setPressurePercent(0, 'DESC')">0% &darr;</button>
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px;">
+              <span style="font-size: 0.76rem; color: var(--text-secondary);">
+                Espera estabilización mecánica/térmica y registra la lectura en la tabla metrológica.
+              </span>
+              <div style="display: flex; gap: 8px;">
+                <button type="button" class="btn btn-primary" onclick="recordCurrentPoint()">
+                  + Registrar Punto en Tabla (<span id="btnStageName">As-Found</span>)
+                </button>
+                <button type="button" class="btn btn-secondary" onclick="autoRunFullCycle()" title="Simula automáticamente los 9 puntos del ciclo ascendente y descendente">
+                  Autocompletar Ciclo (9 pts)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabla de Resultados Registrados -->
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <h3 style="font-size: 0.9rem; color: #e2e8f0;">Registro Metrológico — Etapa: <span id="tableStageLabel" style="color: var(--accent-teal);">AS-FOUND (Tal como se encontró)</span></h3>
+              <button type="button" class="btn btn-teal btn-sm" onclick="switchScreen('screen4')">
+                Evaluar Incertidumbre &amp; Conformidad &rarr;
+              </button>
+            </div>
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Punto</th>
+                    <th>Sentido</th>
+                    <th>P. Patrón</th>
+                    <th>LCD Local</th>
+                    <th>I Teórica (mA)</th>
+                    <th>I Medida (mA)</th>
+                    <th>Error (mA)</th>
+                    <th>Error (% Span)</th>
+                    <th>Evaluación</th>
+                  </tr>
+                </thead>
+                <tbody id="recordsTableBody">
+                  <tr>
+                    <td colspan="9" style="text-align: center; color: var(--text-muted); padding: 18px; font-family: var(--font-sans);">
+                      Aún no hay puntos registrados en esta etapa. Aplica presión y pulsa "Registrar Punto en Tabla".
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           PANTALLA 4: EVALUACIÓN DE CONFORMIDAD, INCERTIDUMBRE (GUM) Y REGLA DE DECISIÓN
+           ===================================================================== -->
+      <section id="screen4" class="screen" aria-labelledby="s4-title">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 id="s4-title" class="panel-title">Presupuesto de Incertidumbre (GUM) y Regla de Decisión ISO/IEC 17025</h2>
+              <p class="panel-subtitle">Evaluación de conformidad considerando Error Medido &plusmn; Incertidumbre Expandida U (k = 2, ~95.45% confianza).</p>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <select id="evalDatasetSelect" class="form-control" style="width: auto;" onchange="renderUncertaintyScreen()">
+                <option value="asfound">Analizar Datos: As-Found</option>
+                <option value="asleft">Analizar Datos: As-Left</option>
+              </select>
+              <button type="button" class="btn btn-primary btn-sm" onclick="switchScreen('screen5')">
+                Ir a Guía &amp; Quiz &rarr;
+              </button>
+            </div>
+          </div>
+
+          <!-- Parámetros del Presupuesto de Incertidumbre Tipo A y Tipo B -->
+          <div class="grid-2" style="margin-bottom: 14px;">
+            <div class="card">
+              <h3 style="font-size: 0.86rem; color: #7dd3fc; margin-bottom: 10px;">Componentes de Incertidumbre (Tipo A y Tipo B)</h3>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label for="uncPattern">U Patrón Presión (% Span)</label>
+                  <input type="number" step="0.01" id="uncPattern" class="form-control" value="0.05" onchange="renderUncertaintyScreen()" />
+                </div>
+                <div class="form-group">
+                  <label for="uncDmm">U Multímetro Lazo (mA)</label>
+                  <input type="number" step="0.001" id="uncDmm" class="form-control" value="0.004" onchange="renderUncertaintyScreen()" />
+                </div>
+                <div class="form-group">
+                  <label for="uncRes">Resolución Display / DMM (mA)</label>
+                  <input type="number" step="0.001" id="uncRes" class="form-control" value="0.001" onchange="renderUncertaintyScreen()" />
+                </div>
+                <div class="form-group">
+                  <label for="decisionRule">Regla de Decisión ISO 17025</label>
+                  <select id="decisionRule" class="form-control" onchange="renderUncertaintyScreen()">
+                    <option value="guardband" selected>Banda de Guarda (|E| + U &le; EMT)</option>
+                    <option value="simple">Aceptación Simple (|E| &le; EMT)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" id="gumSummaryCard">
+              <!-- Resumen calculado dinámicamente -->
+            </div>
+          </div>
+
+          <!-- Visualización Gráfica de Regla de Decisión / Banda de Guarda -->
+          <div class="guard-chart-container">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px;">
+              <strong style="font-size: 0.86rem; color: #f8fafc;">Diagrama de Intervalos de Conformidad (Error &plusmn; U vs Límites &plusmn;EMT)</strong>
+              <div style="display: flex; gap: 12px; font-size: 0.72rem; color: var(--text-secondary);">
+                <span><span style="display:inline-block;width:10px;height:10px;background:#10b981;border-radius:2px;"></span> Pasa</span>
+                <span><span style="display:inline-block;width:10px;height:10px;background:#f59e0b;border-radius:2px;"></span> Indeterminado (Banda Guarda)</span>
+                <span><span style="display:inline-block;width:10px;height:10px;background:#ef4444;border-radius:2px;"></span> No Pasa</span>
+              </div>
+            </div>
+            <div id="decisionChartBody">
+              <!-- Barras renderizadas por JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           PANTALLA 5: GUÍA PASO A PASO & EVALUACIÓN DE CONOCIMIENTOS (QUIZ)
+           ===================================================================== -->
+      <section id="screen5" class="screen" aria-labelledby="s5-title">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 id="s5-title" class="panel-title">Secuencia Operativa ISO/IEC 17025 y Evaluación Práctica</h2>
+              <p class="panel-subtitle">Repasa los 6 pasos estandarizados en banco y completa el cuestionario técnico de 10 preguntas.</p>
+            </div>
+          </div>
+
+          <!-- 6 Pasos Operativos -->
+          <div class="step-guide-grid">
+            <div class="guide-step-card">
+              <div class="guide-step-num">1</div>
+              <div>
+                <strong style="font-size: 0.84rem; color: #f8fafc;">Precondicionamiento y Verificación</strong>
+                <p style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 3px;">Identificación unívoca del transmisor (tag, serie, rango), vigencia de certificados de patrones, registro ambiental e inspección visual.</p>
+              </div>
+            </div>
+            <div class="guide-step-card">
+              <div class="guide-step-num">2</div>
+              <div>
+                <strong style="font-size: 0.84rem; color: #f8fafc;">Montaje, Purga y Hermeticidad</strong>
+                <p style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 3px;">Acoplar al colector cuidando cota &Delta;h, energizar lazo 24 V DC, intercalar multímetro en serie (mA) y verificar ausencia de fugas.</p>
+              </div>
+            </div>
+            <div class="guide-step-card">
+              <div class="guide-step-num">3</div>
+              <div>
+                <strong style="font-size: 0.84rem; color: #f8fafc;">Ejercitación y Datos As-Found</strong>
+                <p style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 3px;">Ejecutar ciclos previos 0%&rarr;100%&rarr;0% y tomar lecturas ascendentes y descendentes estabilizadas registrando patrón, mA y display LCD.</p>
+              </div>
+            </div>
+            <div class="guide-step-card">
+              <div class="guide-step-num">4</div>
+              <div>
+                <strong style="font-size: 0.84rem; color: #f8fafc;">Ajuste (Solo si Aplica y Autorizado)</strong>
+                <p style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 3px;">Si las desviaciones superan tolerancia y está autorizado, ajustar Cero (LRV) y Span (URV) dejando constancia de la intervención.</p>
+              </div>
+            </div>
+            <div class="guide-step-card">
+              <div class="guide-step-num">5</div>
+              <div>
+                <strong style="font-size: 0.84rem; color: #f8fafc;">Toma Final As-Left y Evaluación GUM</strong>
+                <p style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 3px;">Repetir corrida completa ascendente/descendente, calcular errores, incertidumbre expandida U (k=2) y aplicar regla de decisión.</p>
+              </div>
+            </div>
+            <div class="guide-step-card">
+              <div class="guide-step-num">6</div>
+              <div>
+                <strong style="font-size: 0.84rem; color: #f8fafc;">Emisión de Informe / Certificado</strong>
+                <p style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 3px;">Consolidar identificación, trazabilidad SI, condiciones ambientales, tablas As-Found y As-Left, incertidumbre y declaración de conformidad.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cuestionario Práctico Interactivo -->
+          <div style="border-top: 1px solid var(--border-subtle); padding-top: 16px;">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px;">
+              <div>
+                <h3 style="font-size: 0.96rem; color: #5eead4;">Evaluación Práctica de Conocimientos (10 Preguntas)</h3>
+                <p style="font-size: 0.78rem; color: var(--text-secondary);">Selecciona la respuesta correcta en cada caso práctico. Tu progreso se guarda automáticamente.</p>
+              </div>
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <span id="quizScoreBadge" style="font-family: var(--font-mono); font-size: 0.84rem; font-weight: 700; color: #38bdf8;">Puntuación: 0 / 10</span>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="resetQuiz()">Reiniciar Quiz</button>
+              </div>
+            </div>
+
+            <div class="form-group" style="max-width: 360px; margin-bottom: 14px;">
+              <label for="traineeName">Nombre del Aprendiz / Técnico en Entrenamiento:</label>
+              <input type="text" id="traineeName" class="form-control" placeholder="Ej. Carlos Mendoza" oninput="saveTraineeName(this.value)" />
+            </div>
+
+            <div id="quizContainer">
+              <!-- Preguntas generadas por JS -->
+            </div>
+
+            <div style="margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px;">
+              <button type="button" class="btn btn-primary" onclick="gradeQuiz()">
+                Calificar Evaluación y Generar Constancia DEMO
+              </button>
+            </div>
+
+            <!-- Constancia de Entrenamiento DEMO -->
+            <div id="demoCertificateBox" class="certificate-demo" style="display: none;">
+              <div class="certificate-watermark">DEMO — EN PRUEBA Y EVALUACIÓN</div>
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--border-strong); padding-bottom: 12px; margin-bottom: 12px;">
+                <div>
+                  <span style="background: #78350f; color: #fde68a; border: 1px solid #f59e0b; font-size: 0.7rem; font-weight: 800; padding: 3px 8px; border-radius: 4px;">CONSTANCIA DE ENTRENAMIENTO (MODO DEMO)</span>
+                  <h4 style="font-size: 1.05rem; margin-top: 6px; color: #f8fafc;">Simulador Metrológico de Calibración de Presión — ISO/IEC 17025</h4>
+                </div>
+                <div style="font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-secondary); text-align: right;">
+                  <div>Folio Práctica: <strong id="certFolio">DEMO-17025</strong></div>
+                  <div id="certDate">Fecha: --</div>
+                </div>
+              </div>
+              <p style="font-size: 0.84rem; color: #e2e8f0; margin-bottom: 10px;">
+                Se hace constar que <strong id="certTraineeName" style="color: #38bdf8;">Aprendiz</strong> ha completado la sesión interactiva de entrenamiento en calibración de transmisores de presión (4–20 mA) bajo los lineamientos técnicos de la norma <strong>ISO/IEC 17025</strong>.
+              </p>
+              <div class="grid-3" style="margin-bottom: 12px;">
+                <div class="card">
+                  <span style="font-size: 0.72rem; color: var(--text-muted);">Resultado Evaluación</span>
+                  <strong id="certScore" style="display: block; font-size: 1rem; color: #34d399; font-family: var(--font-mono);">0 / 10 (0%)</strong>
+                </div>
+                <div class="card">
+                  <span style="font-size: 0.72rem; color: var(--text-muted);">Puntos Registrados en Banco</span>
+                  <strong id="certPoints" style="display: block; font-size: 1rem; color: #38bdf8; font-family: var(--font-mono);">0 puntos</strong>
+                </div>
+                <div class="card">
+                  <span style="font-size: 0.72rem; color: var(--text-muted);">Estado del Documento</span>
+                  <strong style="display: block; font-size: 0.85rem; color: #fbbf24;">PRUEBA Y EVALUACIÓN</strong>
+                </div>
+              </div>
+              <p style="font-size: 0.73rem; color: #fde68a; background: rgba(120, 53, 15, 0.35); padding: 8px 10px; border-radius: 6px;">
+                <strong>NOTA IMPORTANTE:</strong> Documento generado exclusivamente con fines educativos dentro de una aplicación en fase de prueba y evaluación. Carece de validez metrológica oficial o acreditación ISO/IEC 17025.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- =======================================================================
+         PANEL LATERAL: ASISTENTE / TUTOR METROLÓGICO CONTEXTUAL
+         ======================================================================= -->
+    <aside class="tutor-sidebar" aria-label="Asistente Metrológico Contextual">
+      <div class="tutor-card">
+        <div class="tutor-header">
+          <div class="tutor-avatar">TM</div>
+          <div>
+            <strong style="font-size: 0.88rem; display: block; color: #f8fafc;">Tutor Metrológico ISO 17025</strong>
+            <span style="font-size: 0.72rem; color: var(--accent-teal);">Orientación contextual en tiempo real</span>
+          </div>
+        </div>
+
+        <div id="tutorTipBox" class="tutor-tip-box">
+          <!-- Orientación dinámica por pantalla y estado -->
+        </div>
+
+        <div id="tutorWarningBox" class="tutor-warning-box">
+          <strong>Recuerda:</strong> Documenta siempre el estado <em>As-Found</em> antes de realizar cualquier ajuste de cero o amplitud.
+        </div>
+
+        <div style="border-top: 1px solid var(--border-subtle); padding-top: 10px;">
+          <strong style="font-size: 0.78rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em;">Progreso de la Práctica</strong>
+          <ul class="progress-list">
+            <li class="progress-item">
+              <span>1. Inspección Banco</span>
+              <span id="prog-s1" class="badge-ok">Completado</span>
+            </li>
+            <li class="progress-item">
+              <span>2. Checklist Previo</span>
+              <span id="prog-s2" class="badge-pending">Pendiente</span>
+            </li>
+            <li class="progress-item">
+              <span>3. Corrida As-Found</span>
+              <span id="prog-af" class="badge-pending">0 pts</span>
+            </li>
+            <li class="progress-item">
+              <span>4. Corrida As-Left</span>
+              <span id="prog-al" class="badge-pending">Opcional / 0 pts</span>
+            </li>
+            <li class="progress-item">
+              <span>5. Evaluación Quiz</span>
+              <span id="prog-quiz" class="badge-pending">Sin calificar</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Pie de página con recordatorio de fase de prueba -->
+  <footer class="footer-disclaimer">
+    <strong>MODO DEMOSTRACIÓN — EN FASE DE PRUEBA Y EVALUACIÓN</strong> &bull; Entrenador Interactivo de Calibración de Transmisores de Presión (ISO/IEC 17025) &bull; Compatible con 360 Extreme Browser &bull; Persistencia local mediante <code>localStorage</code>.
+  </footer>
+
+  <!-- Notificación flotante sin alert() -->
+  <div id="toastBox" class="toast-box" role="status" aria-live="polite"></div>
+
+  <!-- =======================================================================
+       LÓGICA JAVASCRIPT DE SIMULACIÓN METROLÓGICA Y PERSISTENCIA LOCALSTORAGE
+       ======================================================================= -->
+  <script>
+    /* =========================================================================
+       1. ESTADO GLOBAL Y PERSISTENCIA EN LOCALSTORAGE
+       ========================================================================= */
+    var STORAGE_KEY = "iso17025_pressure_trainer_demo_v1";
+
+    var DEFAULT_STATE = {
+      activeScreen: "screen1",
+      selectedComponent: "tx",
+      checklist: {
+        id: false,
+        traceability: false,
+        loop: false,
+        leak: false
+      },
+      env: {
+        temp: 21.5,
+        hum: 48.0,
+        baro: 1013.2,
+        fluidDensity: 998.2,
+        deltaH: 25
+      },
+      config: {
+        unit: "bar",
+        lrv: 0,
+        urv: 10,
+        accuracyClass: 0.50
+      },
+      /* Parámetros físicos internos del transmisor simulado */
+      txPhysics: {
+        zeroOffsetMa: 0.015,     // Desviación inicial leve
+        spanErrorPct: 0.12,      // Error de ganancia leve
+        hysteresisMa: 0.018,     // Histéresis inherente entre subida y bajada
+        trimZeroMa: 0.0,         // Ajuste realizado por el estudiante
+        trimSpanPct: 0.0         // Ajuste de span realizado por el estudiante
+      },
+      sim: {
+        stage: "asfound",        // exercise | asfound | adjust | asleft
+        percent: 0,
+        direction: "ASC"         // ASC | DESC
+      },
+      records: {
+        exercise: [],
+        asfound: [],
+        asleft: []
+      },
+      uncertainty: {
+        patternPct: 0.05,
+        dmmMa: 0.004,
+        resMa: 0.001,
+        rule: "guardband"
+      },
+      quiz: {
+        traineeName: "",
+        answers: {},
+        graded: false,
+        score: 0
+      }
+    };
+
+    var appState = loadState();
+
+    function loadState() {
+      try {
+        var raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        var parsed = JSON.parse(raw);
+        /* Fusión segura para evitar claves faltantes */
+        return Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        /* Fallback silencioso si el navegador bloquea storage */
+      }
+      updateProgressSidebar();
+    }
+
+    function showToast(msg) {
+      var box = document.getElementById("toastBox");
+      box.textContent = msg;
+      box.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(function () {
+        box.style.display = "none";
+      }, 3600);
+    }
+
+    function confirmResetApp() {
+      /* Sin window.confirm(): reinicio directo con opción de confirmación visual en toast */
+      if (!window._pendingReset) {
+        window._pendingReset = true;
+        showToast("Pulsa 'Reiniciar Práctica' nuevamente en 4 segundos para borrar todos los datos guardados.");
+        setTimeout(function () { window._pendingReset = false; }, 4000);
+        return;
+      }
+      window._pendingReset = false;
+      localStorage.removeItem(STORAGE_KEY);
+      appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      initUI();
+      showToast("Sesión de entrenamiento reiniciada a valores iniciales.");
+    }
+
+    /* =========================================================================
+       2. NAVEGACIÓN ENTRE PANTALLAS Y TUTOR CONTEXTUAL
+       ========================================================================= */
+    var TUTOR_GUIDANCE = {
+      screen1: "Explora cada elemento del banco haciendo clic sobre el diagrama. Observa cómo el multímetro se conecta EN SERIE en el lazo de 24 V DC para medir la corriente de 4 a 20 mA.",
+      screen2: "Antes de aplicar presión, ISO/IEC 17025 exige verificar la trazabilidad SI de los patrones, la estanqueidad del colector y calcular la cabeza hidrostática (ΔP = ρ·g·Δh) si usas líquido.",
+      screen3: "Sigue el orden metrológico: 1) Ejercita el sensor (0→100→0%), 2) Registra As-Found completo. Si algún punto excede la tolerancia (±EMT), pasa a Ajuste y luego registra As-Left.",
+      screen4: "La conformidad ISO/IEC 17025 no depende solo del error: debes sumar la incertidumbre expandida (U, k=2). Con Banda de Guarda, el punto PASA solo si |Error| + U ≤ EMT.",
+      screen5: "Repasa los 6 pasos operativos y resuelve las 10 preguntas situacionales para emitir tu constancia de práctica en modo demostración."
+    };
+
+    function switchScreen(screenId) {
+      appState.activeScreen = screenId;
+      saveState();
+
+      var screens = document.querySelectorAll(".screen");
+      for (var i = 0; i < screens.length; i++) {
+        screens[i].classList.remove("active");
+      }
+      var target = document.getElementById(screenId);
+      if (target) target.classList.add("active");
+
+      var tabs = document.querySelectorAll(".nav-tab-btn");
+      for (var j = 0; j < tabs.length; j++) {
+        tabs[j].classList.toggle("active", tabs[j].getAttribute("data-screen") === screenId);
+      }
+
+      document.getElementById("tutorTipBox").textContent = TUTOR_GUIDANCE[screenId] || "";
+
+      if (screenId === "screen3") {
+        updateSimulatorReadouts();
+        renderRecordsTable();
+      } else if (screenId === "screen4") {
+        renderUncertaintyScreen();
+      }
+    }
+
+    function updateProgressSidebar() {
+      var chkCount = (appState.checklist.id ? 1 : 0) +
+                     (appState.checklist.traceability ? 1 : 0) +
+                     (appState.checklist.loop ? 1 : 0) +
+                     (appState.checklist.leak ? 1 : 0);
+
+      var s2El = document.getElementById("prog-s2");
+      if (chkCount === 4) {
+        s2El.textContent = "4/4 Verificado";
+        s2El.className = "badge-ok";
+      } else {
+        s2El.textContent = chkCount + "/4 Verificado";
+        s2El.className = "badge-pending";
+      }
+
+      var afLen = appState.records.asfound.length;
+      var afEl = document.getElementById("prog-af");
+      afEl.textContent = afLen + " pts";
+      afEl.className = afLen >= 5 ? "badge-ok" : "badge-pending";
+
+      var alLen = appState.records.asleft.length;
+      var alEl = document.getElementById("prog-al");
+      alEl.textContent = alLen > 0 ? (alLen + " pts") : "Opcional / 0 pts";
+      alEl.className = alLen >= 5 ? "badge-ok" : "badge-pending";
+
+      var qEl = document.getElementById("prog-quiz");
+      if (appState.quiz.graded) {
+        qEl.textContent = appState.quiz.score + "/10 (" + (appState.quiz.score * 10) + "%)";
+        qEl.className = appState.quiz.score >= 7 ? "badge-ok" : "badge-pending";
+      } else {
+        qEl.textContent = "Sin calificar";
+        qEl.className = "badge-pending";
+      }
+    }
+
+    /* =========================================================================
+       3. PANTALLA 1: FICHAS TÉCNICAS DE COMPONENTES DEL BANCO
+       ========================================================================= */
+    var BENCH_COMPONENTS = {
+      tx: {
+        tag: "ÍTEM BAJO CALIBRACIÓN (IBC)",
+        title: "1. Transmisor de Presión con Salida Analógica (4–20 mA)",
+        functionText: "Convierte la presión física aplicada en su celda sensora en una señal eléctrica proporcional de corriente continua entre 4 mA (LRV / 0%) y 20 mA (URV / 100%), además de mostrar la variable primaria en su pantalla LCD local.",
+        criticalVars: "Rango y Span (LRV/URV), función de transferencia (lineal o raíz cuadrada), posición vertical de montaje y estabilidad térmica del sensor.",
+        commonError: "No ejercitar el diafragma (0%→100%→0%) antes de tomar datos As-Found o confundir el ajuste de cero con la corrección por columna hidrostática."
+      },
+      pattern: {
+        tag: "PATRÓN DE REFERENCIA TRAZABLE AL SI",
+        title: "2. Manómetro Digital / Calibrador Patrón de Presión",
+        functionText: "Proporciona el valor convencionalmente verdadero de la magnitud física de entrada (presión) con una clase de exactitud al menos 3 a 4 veces mejor (TUR ≥ 3:1 o 4:1) que la del transmisor bajo prueba.",
+        criticalVars: "Certificado de calibración vigente con trazabilidad ininterrumpida al SI, resolución del indicador, deriva histórica y nivel de referencia respecto al sensor del IBC.",
+        commonError: "Utilizar un patrón con certificado vencido o ignorar la diferencia de altura (Δh) cuando se emplea fluido hidráulico."
+      },
+      manifold: {
+        tag: "ACONDICIONAMIENTO NEUMÁTICO / HIDRÁULICO",
+        title: "3. Colector de Presión, Válvulas de Aislamiento y Purga",
+        functionText: "Distribuye equitativamente la presión generada hacia el patrón de referencia y el transmisor simultáneamente, permitiendo el ajuste fino de escalones y el venteo seguro.",
+        criticalVars: "Hermeticidad / estanqueidad absoluta, purga completa de burbujas de aire (en sistemas hidráulicos) y compatibilidad química del fluido.",
+        commonError: "Iniciar la corrida sin realizar prueba de fugas al 100% del span, generando caídas de presión durante la estabilización."
+      },
+      psu: {
+        tag: "ENERGIZACIÓN DEL LAZO DE CORRIENTE",
+        title: "4. Fuente de Alimentación 24 V DC y Resistencia de Carga",
+        functionText: "Suministra la tensión continua necesaria (típicamente 24 V DC) para alimentar la electrónica del transmisor a 2 hilos y sostener la corriente de lazo hasta 20 mA (o 21.5 mA en alarma).",
+        criticalVars: "Tensión mínima en bornes del transmisor, resistencia total del lazo (habitualmente ≤ 250 Ω si hay comunicación HART) y rizado eléctrico.",
+        commonError: "Caída de tensión excesiva por cables defectuosos o resistencia de carga inadecuada que satura la salida cerca del 100%."
+      },
+      fluke: {
+        tag: "MEDICIÓN ELÉCTRICA TRAZABLE",
+        title: "5. Multímetro de Precisión / Calibrador de Lazo (mA DC)",
+        functionText: "Se intercala EN SERIE dentro del lazo de corriente para medir con alta resolución (0.001 mA) la salida analógica real del transmisor.",
+        criticalVars: "Certificado de calibración vigente en función mA DC, impedancia interna de entrada, cero residual y estabilidad de lectura.",
+        commonError: "Conectar las puntas en paralelo (como voltímetro) provocando un cortocircuito en la medición o quemando el fusible de mA."
+      }
+    };
+
+    function selectComponent(compKey) {
+      appState.selectedComponent = compKey;
+      saveState();
+
+      var hotspots = document.querySelectorAll(".svg-hotspot");
+      for (var i = 0; i < hotspots.length; i++) {
+        hotspots[i].classList.remove("selected");
+      }
+      var activeHs = document.getElementById("hs-" + compKey);
+      if (activeHs) activeHs.classList.add("selected");
+
+      var data = BENCH_COMPONENTS[compKey] || BENCH_COMPONENTS.tx;
+      var card = document.getElementById("componentDetailCard");
+      card.innerHTML =
+        '<span class="tag-pill">' + data.tag + '</span>' +
+        '<h3 style="font-size: 1rem; color: #f8fafc; margin-bottom: 8px;">' + data.title + '</h3>' +
+        '<p style="font-size: 0.82rem; color: #cbd5e1; margin-bottom: 10px;"><strong>Función Metrológica:</strong> ' + data.functionText + '</p>' +
+        '<div class="grid-2">' +
+          '<div style="background: rgba(14,165,233,0.08); padding: 10px; border-radius: 6px; border: 1px solid rgba(14,165,233,0.25);">' +
+            '<strong style="font-size: 0.76rem; color: #7dd3fc; display: block; margin-bottom: 3px;">Variables Críticas (ISO 17025 / GUM):</strong>' +
+            '<span style="font-size: 0.76rem; color: #e2e8f0;">' + data.criticalVars + '</span>' +
+          '</div>' +
+          '<div style="background: rgba(245,158,11,0.08); padding: 10px; border-radius: 6px; border: 1px solid rgba(245,158,11,0.25);">' +
+            '<strong style="font-size: 0.76rem; color: #fbbf24; display: block; margin-bottom: 3px;">Error Operativo Frecuente a Evitar:</strong>' +
+            '<span style="font-size: 0.76rem; color: #fde68a;">' + data.commonError + '</span>' +
+          '</div>' +
+        '</div>';
+    }
+
+    /* =========================================================================
+       4. PANTALLA 2: CHECKLIST, AMBIENTE Y CALCULADORA HIDROSTÁTICA
+       ========================================================================= */
+    function toggleChecklist(key, isChecked) {
+      appState.checklist[key] = isChecked;
+      saveState();
+      syncChecklistUI();
+    }
+
+    function completeAllChecklist() {
+      appState.checklist = { id: true, traceability: true, loop: true, leak: true };
+      saveState();
+      syncChecklistUI();
+      showToast("Verificación previa completada. Ya puedes operar el banco de calibración.");
+    }
+
+    function syncChecklistUI() {
+      var keys = ["id", "traceability", "loop", "leak"];
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        var chk = document.getElementById("chk-" + k);
+        var box = document.getElementById("chk-box-" + k);
+        if (chk) chk.checked = !!appState.checklist[k];
+        if (box) box.classList.toggle("checked", !!appState.checklist[k]);
+      }
+
+      var ready = appState.checklist.traceability && appState.checklist.leak;
+      var banner = document.getElementById("prereqAlertBanner");
+      if (ready) {
+        banner.className = "alert-banner alert-success";
+        banner.innerHTML = '<span><strong>Sistema Listo para Presurizar:</strong> Trazabilidad SI y hermeticidad verificadas conforme al procedimiento ISO/IEC 17025.</span>' +
+          '<button type="button" class="btn btn-sm btn-teal" onclick="switchScreen(\'screen3\')">Abrir Simulador &rarr;</button>';
+      } else {
+        banner.className = "alert-banner alert-warn";
+        banner.innerHTML = '<span><strong>Bloqueo Preventivo Activo:</strong> Verifica obligatoriamente la trazabilidad de patrones y la prueba de hermeticidad antes de presurizar.</span>' +
+          '<button type="button" class="btn btn-sm btn-amber" onclick="completeAllChecklist()">Marcar Todo Verificado (Demo)</button>';
+      }
+    }
+
+    function attemptGoToSimulator() {
+      if (!appState.checklist.traceability || !appState.checklist.leak) {
+        showToast("Atención metrológica: Marca al menos Trazabilidad SI y Hermeticidad antes de ir al banco.");
+        return;
+      }
+      switchScreen("screen3");
+    }
+
+    function saveEnvData() {
+      appState.env.temp = parseFloat(document.getElementById("envTemp").value) || 21.5;
+      appState.env.hum = parseFloat(document.getElementById("envHum").value) || 48.0;
+      appState.env.baro = parseFloat(document.getElementById("envBaro").value) || 1013.2;
+      saveState();
+    }
+
+    function calcHydrostatic() {
+      var rho = parseFloat(document.getElementById("fluidDensity").value) || 998.2;
+      var dhCm = parseFloat(document.getElementById("deltaH").value) || 0;
+      appState.env.fluidDensity = rho;
+      appState.env.deltaH = dhCm;
+      saveState();
+
+      var dhMeters = dhCm / 100.0;
+      var g = 9.80665;
+      var deltaP_Pa = rho * g * dhMeters;
+      var deltaP_mbar = deltaP_Pa / 100.0;
+      var deltaP_bar = deltaP_Pa / 100000.0;
+
+      document.getElementById("hydroResult").innerHTML =
+        "Corrección &Delta;P = <strong>" + deltaP_Pa.toFixed(1) + " Pa</strong> (" +
+        deltaP_mbar.toFixed(2) + " mbar | " + deltaP_bar.toFixed(5) + " bar)";
+    }
+
+    /* =========================================================================
+       5. PANTALLA 3: MOTOR DE SIMULACIÓN DEL TRANSMISOR DE PRESIÓN (4-20 mA)
+       ========================================================================= */
+    function updateTransmitterConfig() {
+      var unit = document.getElementById("cfgUnit").value;
+      var lrv = parseFloat(document.getElementById("cfgLRV").value);
+      var urv = parseFloat(document.getElementById("cfgURV").value);
+      var acc = parseFloat(document.getElementById("cfgClass").value);
+
+      if (isNaN(lrv)) lrv = 0;
+      if (isNaN(urv) || urv <= lrv) {
+        urv = lrv + 10;
+        document.getElementById("cfgURV").value = urv;
+        showToast("El URV debe ser mayor que el LRV. Ajustado automáticamente.");
+      }
+
+      appState.config.unit = unit;
+      appState.config.lrv = lrv;
+      appState.config.urv = urv;
+      appState.config.accuracyClass = acc;
+      saveState();
+      updateSimulatorReadouts();
+      renderRecordsTable();
+    }
+
+    function setCalibrationStage(stage) {
+      appState.sim.stage = stage;
+      saveState();
+
+      var btns = document.querySelectorAll(".stage-btn");
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].classList.toggle("active", btns[i].getAttribute("data-stage") === stage);
+      }
+
+      var adjPanel = document.getElementById("adjustmentPanel");
+      adjPanel.style.display = (stage === "adjust") ? "block" : "none";
+
+      var stageNames = {
+        exercise: "Ejercitación",
+        asfound: "As-Found",
+        adjust: "Ajuste",
+        asleft: "As-Left"
+      };
+      var stageFull = {
+        exercise: "EJERCITACIÓN PREVIA (0% → 100% → 0%)",
+        asfound: "AS-FOUND (Tal como se encontró)",
+        adjust: "AJUSTE DE CERO Y SPAN (Intervención)",
+        asleft: "AS-LEFT (Tal como quedó)"
+      };
+
+      document.getElementById("btnStageName").textContent = stageNames[stage];
+      document.getElementById("tableStageLabel").textContent = stageFull[stage];
+      renderRecordsTable();
+    }
+
+    function setPressurePercent(pct, dir) {
+      if (dir) {
+        appState.sim.direction = dir;
+      } else {
+        appState.sim.direction = (pct >= appState.sim.percent) ? "ASC" : "DESC";
+      }
+      appState.sim.percent = pct;
+      document.getElementById("fineSlider").value = pct;
+      saveState();
+
+      /* Resaltar botón de escalón activo si coincide */
+      var stepBtns = document.querySelectorAll(".step-btn");
+      for (var i = 0; i < stepBtns.length; i++) {
+        var txt = stepBtns[i].textContent;
+        var matchPct = txt.indexOf(pct + "%") === 0;
+        var matchDir = (pct === 100) ||
+                       (appState.sim.direction === "ASC" && txt.indexOf("↑") !== -1) ||
+                       (appState.sim.direction === "DESC" && txt.indexOf("↓") !== -1);
+        stepBtns[i].classList.toggle("active-step", matchPct && matchDir);
+      }
+
+      updateSimulatorReadouts();
+    }
+
+    function computePhysicsAtCurrentPoint() {
+      var cfg = appState.config;
+      var phys = appState.txPhysics;
+      var pct = appState.sim.percent;
+      var dir = appState.sim.direction;
+
+      var span = cfg.urv - cfg.lrv;
+      var pApplied = cfg.lrv + (span * (pct / 100.0));
+      var idealMa = 4.0 + 16.0 * (pct / 100.0);
+
+      /* Error de cero + ajuste de cero */
+      var netZeroMa = phys.zeroOffsetMa + phys.trimZeroMa;
+
+      /* Error de ganancia (span) + ajuste de span */
+      var netSpanFactor = 1.0 + ((phys.spanErrorPct + phys.trimSpanPct) / 100.0);
+
+      /* Histéresis: en subida (ASC) tiende ligeramente abajo/arriba respecto a bajada (DESC) */
+      var hystComponent = (dir === "DESC" && pct > 0 && pct < 100) ? phys.hysteresisMa : 0.0;
+
+      /* No linealidad parabólica suave en el centro del rango */
+      var nonLinearityMa = 0.008 * Math.sin((pct / 100.0) * Math.PI);
+
+      var measuredMa = 4.0 + (16.0 * (pct / 100.0) * netSpanFactor) + netZeroMa + hystComponent + nonLinearityMa;
+
+      /* Indicación local en pantalla LCD del transmisor (correlacionada con la salida medida) */
+      var indicatedPct = ((measuredMa - 4.0) / 16.0) * 100.0;
+      var txLcdPressure = cfg.lrv + (span * (indicatedPct / 100.0));
+
+      var errorMa = measuredMa - idealMa;
+      var errorPctSpan = (errorMa / 16.0) * 100.0;
+      var emtMa = 16.0 * (cfg.accuracyClass / 100.0);
+
+      return {
+        pApplied: pApplied,
+        idealMa: idealMa,
+        measuredMa: measuredMa,
+        txLcdPressure: txLcdPressure,
+        errorMa: errorMa,
+        errorPctSpan: errorPctSpan,
+        emtMa: emtMa,
+        hystComponent: hystComponent,
+        isPass: Math.abs(errorMa) <= emtMa
+      };
+    }
+
+    function updateSimulatorReadouts() {
+      var res = computePhysicsAtCurrentPoint();
+      var cfg = appState.config;
+
+      document.getElementById("dispPatternPressure").textContent = res.pApplied.toFixed(3);
+      document.getElementById("dispPatternUnit").textContent = cfg.unit + " (" + appState.sim.percent.toFixed(1) + "% Span)";
+      document.getElementById("dispIdealMa").textContent = res.idealMa.toFixed(3) + " mA";
+      document.getElementById("dispEmtMa").textContent = "±" + res.emtMa.toFixed(3) + " mA";
+
+      document.getElementById("dispMeasuredMa").textContent = res.measuredMa.toFixed(3);
+      var signErr = res.errorMa >= 0 ? "+" : "";
+      document.getElementById("dispErrorMa").textContent = signErr + res.errorMa.toFixed(3) + " mA";
+      document.getElementById("dispErrorPct").textContent = signErr + res.errorPctSpan.toFixed(2) + "%";
+
+      document.getElementById("dispTxLcd").textContent = res.txLcdPressure.toFixed(3);
+      document.getElementById("dispTxUnit").textContent = cfg.unit + " (Indicación Local)";
+      document.getElementById("dispHystVal").textContent = "+" + res.hystComponent.toFixed(3) + " mA";
+
+      var confEl = document.getElementById("dispLiveConformity");
+      if (res.isPass) {
+        confEl.textContent = "DENTRO EMT";
+        confEl.style.color = "#4ade80";
+      } else {
+        confEl.textContent = "FUERA EMT";
+        confEl.style.color = "#f87171";
+      }
+
+      var dirEl = document.getElementById("dirBadge");
+      if (appState.sim.direction === "ASC") {
+        dirEl.textContent = "ASCENDENTE ↑";
+      } else {
+        dirEl.textContent = "DESCENDENTE ↓";
+      }
+    }
+
+    function injectFaultScenario() {
+      /* Introduce una deriva de cero (+0.095 mA) y error de span (+0.65%) que excede la tolerancia */
+      appState.txPhysics.zeroOffsetMa = 0.095;
+      appState.txPhysics.spanErrorPct = 0.65;
+      appState.txPhysics.hysteresisMa = 0.028;
+      appState.txPhysics.trimZeroMa = 0.0;
+      appState.txPhysics.trimSpanPct = 0.0;
+
+      document.getElementById("trimZeroInput").value = 0;
+      document.getElementById("trimSpanInput").value = 0;
+      document.getElementById("trimZeroVal").textContent = "0.000";
+      document.getElementById("trimSpanVal").textContent = "0.00";
+
+      saveState();
+      updateSimulatorReadouts();
+      showToast("Escenario cargado: Transmisor con deriva de cero y span. Registra As-Found para diagnosticar.");
+    }
+
+    function manualTrimUpdate() {
+      var z = parseFloat(document.getElementById("trimZeroInput").value) || 0;
+      var s = parseFloat(document.getElementById("trimSpanInput").value) || 0;
+      appState.txPhysics.trimZeroMa = z;
+      appState.txPhysics.trimSpanPct = s;
+      document.getElementById("trimZeroVal").textContent = z.toFixed(3);
+      document.getElementById("trimSpanVal").textContent = s.toFixed(2);
+      saveState();
+      updateSimulatorReadouts();
+    }
+
+    function performAutoTrim() {
+      appState.txPhysics.trimZeroMa = -appState.txPhysics.zeroOffsetMa;
+      appState.txPhysics.trimSpanPct = -appState.txPhysics.spanErrorPct;
+
+      document.getElementById("trimZeroInput").value = appState.txPhysics.trimZeroMa.toFixed(3);
+      document.getElementById("trimSpanInput").value = appState.txPhysics.trimSpanPct.toFixed(2);
+      document.getElementById("trimZeroVal").textContent = appState.txPhysics.trimZeroMa.toFixed(3);
+      document.getElementById("trimSpanVal").textContent = appState.txPhysics.trimSpanPct.toFixed(2);
+
+      saveState();
+      updateSimulatorReadouts();
+      showToast("Trim de Cero y Span ejecutado. Ahora cambia a la etapa '4. As-Left' para registrar la calibración final.");
+    }
+
+    function recordCurrentPoint() {
+      var stage = appState.sim.stage;
+      if (stage === "adjust") {
+        showToast("En la etapa de Ajuste no se tabulan datos. Cambia a '4. As-Left' para registrar la corrida final.");
+        return;
+      }
+
+      var res = computePhysicsAtCurrentPoint();
+      var entry = {
+        pct: appState.sim.percent,
+        dir: appState.sim.direction,
+        pApplied: res.pApplied,
+        txLcd: res.txLcdPressure,
+        idealMa: res.idealMa,
+        measuredMa: res.measuredMa,
+        errorMa: res.errorMa,
+        errorPctSpan: res.errorPctSpan,
+        emtMa: res.emtMa,
+        isPass: res.isPass
+      };
+
+      if (!appState.records[stage]) appState.records[stage] = [];
+      appState.records[stage].push(entry);
+      saveState();
+      renderRecordsTable();
+      showToast("Punto " + entry.pct + "% (" + entry.dir + ") registrado en " + stage.toUpperCase() + ".");
+    }
+
+    function autoRunFullCycle() {
+      var stage = appState.sim.stage;
+      if (stage === "adjust") {
+        showToast("Selecciona primero As-Found o As-Left para ejecutar el ciclo automático.");
+        return;
+      }
+      var sequence = [
+        { pct: 0, dir: "ASC" },
+        { pct: 25, dir: "ASC" },
+        { pct: 50, dir: "ASC" },
+        { pct: 75, dir: "ASC" },
+        { pct: 100, dir: "ASC" },
+        { pct: 75, dir: "DESC" },
+        { pct: 50, dir: "DESC" },
+        { pct: 25, dir: "DESC" },
+        { pct: 0, dir: "DESC" }
+      ];
+
+      appState.records[stage] = [];
+      for (var i = 0; i < sequence.length; i++) {
+        appState.sim.percent = sequence[i].pct;
+        appState.sim.direction = sequence[i].dir;
+        var res = computePhysicsAtCurrentPoint();
+        appState.records[stage].push({
+          pct: sequence[i].pct,
+          dir: sequence[i].dir,
+          pApplied: res.pApplied,
+          txLcd: res.txLcdPressure,
+          idealMa: res.idealMa,
+          measuredMa: res.measuredMa,
+          errorMa: res.errorMa,
+          errorPctSpan: res.errorPctSpan,
+          emtMa: res.emtMa,
+          isPass: res.isPass
+        });
+      }
+      setPressurePercent(0, "DESC");
+      saveState();
+      renderRecordsTable();
+      showToast("Ciclo completo de 9 puntos registrado en " + stage.toUpperCase() + ".");
+    }
+
+    function clearCurrentStageRecords() {
+      var stage = appState.sim.stage;
+      if (appState.records[stage]) {
+        appState.records[stage] = [];
+        saveState();
+        renderRecordsTable();
+        showToast("Registros de la etapa limpiados.");
+      }
+    }
+
+    function renderRecordsTable() {
+      var stage = appState.sim.stage === "adjust" ? "asfound" : appState.sim.stage;
+      var list = appState.records[stage] || [];
+      var tbody = document.getElementById("recordsTableBody");
+
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 18px; font-family: var(--font-sans);">Aún no hay puntos registrados en esta etapa. Aplica presión y pulsa "Registrar Punto en Tabla".</td></tr>';
+        return;
+      }
+
+      var html = "";
+      for (var i = 0; i < list.length; i++) {
+        var r = list[i];
+        var sign = r.errorMa >= 0 ? "+" : "";
+        var badge = r.isPass ? '<span class="pill-pass">PASA EMT</span>' : '<span class="pill-fail">EXCEDE EMT</span>';
+        html +=
+          "<tr>" +
+            "<td>" + r.pct.toFixed(0) + "%</td>" +
+            "<td>" + (r.dir === "ASC" ? "Ascendente &uarr;" : "Descendente &darr;") + "</td>" +
+            "<td>" + r.pApplied.toFixed(3) + " " + appState.config.unit + "</td>" +
+            "<td>" + r.txLcd.toFixed(3) + "</td>" +
+            "<td>" + r.idealMa.toFixed(3) + "</td>" +
+            "<td><strong>" + r.measuredMa.toFixed(3) + "</strong></td>" +
+            "<td style='color:" + (r.isPass ? "#86efac" : "#fca5a5") + "'>" + sign + r.errorMa.toFixed(3) + "</td>" +
+            "<td>" + sign + r.errorPctSpan.toFixed(2) + "%</td>" +
+            "<td>" + badge + "</td>" +
+          "</tr>";
+      }
+      tbody.innerHTML = html;
+    }
+
+    /* =========================================================================
+       6. PANTALLA 4: PRESUPUESTO DE INCERTIDUMBRE GUM Y REGLA DE DECISIÓN
+       ========================================================================= */
+    function renderUncertaintyScreen() {
+      var datasetKey = document.getElementById("evalDatasetSelect").value;
+      var list = appState.records[datasetKey] || [];
+
+      var uPatPct = parseFloat(document.getElementById("uncPattern").value) || 0.05;
+      var uDmmMa = parseFloat(document.getElementById("uncDmm").value) || 0.004;
+      var resMa = parseFloat(document.getElementById("uncRes").value) || 0.001;
+      var rule = document.getElementById("decisionRule").value;
+
+      appState.uncertainty = {
+        patternPct: uPatPct,
+        dmmMa: uDmmMa,
+        resMa: resMa,
+        rule: rule
+      };
+      saveState();
+
+      /* Cálculo combinado GUM (Componentes estándar u_i en mA) */
+      var u_pat_std = (16.0 * (uPatPct / 100.0)) / 2.0;          // Patrón calibrado (k=2 -> /2)
+      var u_dmm_std = uDmmMa / 2.0;                              // Multímetro calibrado (k=2 -> /2)
+      var u_res_std = (resMa / 2.0) / Math.sqrt(3);              // Distribución rectangular
+      var u_rep_std = 0.003;                                     // Repetibilidad Tipo A estimada
+
+      /* Histéresis máxima observada en la tabla */
+      var maxHyst = 0;
+      for (var i = 0; i < list.length; i++) {
+        for (var j = i + 1; j < list.length; j++) {
+          if (list[i].pct === list[j].pct && list[i].dir !== list[j].dir) {
+            var diff = Math.abs(list[i].measuredMa - list[j].measuredMa);
+            if (diff > maxHyst) maxHyst = diff;
+          }
+        }
+      }
+      var u_hyst_std = maxHyst / (2.0 * Math.sqrt(3));
+
+      var u_combined = Math.sqrt(
+        Math.pow(u_pat_std, 2) +
+        Math.pow(u_dmm_std, 2) +
+        Math.pow(u_res_std, 2) +
+        Math.pow(u_rep_std, 2) +
+        Math.pow(u_hyst_std, 2)
+      );
+
+      var kFactor = 2.0;
+      var U_expanded = u_combined * kFactor;
+      var emtMa = 16.0 * (appState.config.accuracyClass / 100.0);
+
+      document.getElementById("gumSummaryCard").innerHTML =
+        '<h3 style="font-size: 0.86rem; color: #5eead4; margin-bottom: 8px;">Resultado del Presupuesto GUM (k = 2)</h3>' +
+        '<div style="font-family: var(--font-mono); font-size: 0.78rem; display: flex; flex-direction: column; gap: 5px;">' +
+          '<div>Incertidumbre Combinada (u_c): <strong>' + u_combined.toFixed(4) + ' mA</strong></div>' +
+          '<div>Incertidumbre Expandida (U, 95.45%): <strong style="color: #38bdf8; font-size: 0.92rem;">&plusmn;' + U_expanded.toFixed(4) + ' mA</strong></div>' +
+          '<div>Error Máximo Tolerado (EMT): <strong>&plusmn;' + emtMa.toFixed(3) + ' mA</strong></div>' +
+          '<div>Histéresis Máxima Observada: <strong>' + maxHyst.toFixed(3) + ' mA</strong></div>' +
+        '</div>';
+
+      var chartBody = document.getElementById("decisionChartBody");
+      if (list.length === 0) {
+        chartBody.innerHTML = '<p style="font-size: 0.8rem; color: var(--text-muted); text-align: center; padding: 16px;">No hay datos registrados en <strong>' + datasetKey.toUpperCase() + '</strong>. Ve a la Pantalla 3 y registra puntos (o usa "Autocompletar Ciclo").</p>';
+        return;
+      }
+
+      /* Escala visual: el ancho completo representa [-1.6*EMT, +1.6*EMT] */
+      var scaleMax = emtMa * 1.6;
+      var emtPctWidth = (emtMa / scaleMax) * 50; // mitad del track
+      var guardPctWidth = (U_expanded / scaleMax) * 50;
+
+      var rowsHtml = "";
+      for (var k = 0; k < list.length; k++) {
+        var pt = list[k];
+        var absErr = Math.abs(pt.errorMa);
+        var verdict = "PASA";
+        var verdictClass = "pill-pass";
+        var barColor = "#10b981";
+
+        if (rule === "guardband") {
+          if (absErr + U_expanded <= emtMa) {
+            verdict = "PASA";
+            verdictClass = "pill-pass";
+            barColor = "#10b981";
+          } else if (absErr - U_expanded > emtMa) {
+            verdict = "NO PASA";
+            verdictClass = "pill-fail";
+            barColor = "#ef4444";
+          } else {
+            verdict = "INDETERMINADO";
+            verdictClass = "pill-indet";
+            barColor = "#f59e0b";
+          }
+        } else {
+          if (absErr <= emtMa) {
+            verdict = "PASA";
+            verdictClass = "pill-pass";
+            barColor = "#10b981";
+          } else {
+            verdict = "NO PASA";
+            verdictClass = "pill-fail";
+            barColor = "#ef4444";
+          }
+        }
+
+        var centerPos = 50 + (pt.errorMa / scaleMax) * 50;
+        var halfWidth = (U_expanded / scaleMax) * 50;
+        var leftPos = Math.max(0, Math.min(98, centerPos - halfWidth));
+        var widthPct = Math.max(2, Math.min(100 - leftPos, halfWidth * 2));
+
+        rowsHtml +=
+          '<div class="decision-row">' +
+            '<div style="font-family: var(--font-mono);">' +
+              '<strong>' + pt.pct + '% ' + (pt.dir === "ASC" ? "&uarr;" : "&darr;") + '</strong><br/>' +
+              '<span style="font-size: 0.7rem; color: var(--text-secondary);">E: ' + (pt.errorMa >= 0 ? "+" : "") + pt.errorMa.toFixed(3) + ' mA</span>' +
+            '</div>' +
+            '<div class="track-bar">' +
+              '<div class="tolerance-zone" style="left:' + (50 - emtPctWidth) + '%; width:' + (emtPctWidth * 2) + '%;"></div>' +
+              (rule === "guardband" ? '<div class="guard-zone-left" style="left:' + (50 - emtPctWidth) + '%; width:' + Math.min(emtPctWidth, guardPctWidth) + '%;"></div><div class="guard-zone-right" style="left:' + (50 + emtPctWidth - Math.min(emtPctWidth, guardPctWidth)) + '%; width:' + Math.min(emtPctWidth, guardPctWidth) + '%;"></div>' : '') +
+              '<div class="zero-axis"></div>' +
+              '<div class="uncertainty-interval" style="left:' + leftPos + '%; width:' + widthPct + '%; background:' + barColor + ';">' +
+                '<div class="error-dot"></div>' +
+              '</div>' +
+            '</div>' +
+            '<div style="text-align: right;"><span class="' + verdictClass + '">' + verdict + '</span></div>' +
+          '</div>';
+      }
+      chartBody.innerHTML = rowsHtml;
+    }
+
+    /* =========================================================================
+       7. PANTALLA 5: CUESTIONARIO PRÁCTICO DE 10 PREGUNTAS Y CONSTANCIA DEMO
+       ========================================================================= */
+    var QUIZ_QUESTIONS = [
+      {
+        q: "1. Según la norma ISO/IEC 17025, ¿qué se debe ejecutar y documentar primero antes de realizar cualquier ajuste al transmisor de presión?",
+        options: [
+          "El ajuste inmediato del cero (4 mA) para ahorrar tiempo en banco.",
+          "La corrida de calibración As-Found (tal como se encontró) tras ejercitar el sensor.",
+          "La emisión directa del certificado final As-Left."
+        ],
+        correct: 1,
+        explanation: "Correcto. Primero debe evaluarse y registrarse el estado real As-Found en que ingresa el instrumento antes de intervenirlo."
+      },
+      {
+        q: "2. En un lazo analógico lineal de 4–20 mA, ¿cuál es la corriente teórica esperada exactamente al 50% del span?",
+        options: [
+          "10.000 mA",
+          "12.000 mA",
+          "13.420 mA"
+        ],
+        correct: 1,
+        explanation: "Correcto. I = 4 + 16 × 0.50 = 12.000 mA. (Una lectura de 13.42 mA corresponde al 58.88% del intervalo de medida)."
+      },
+      {
+        q: "3. ¿Cómo debe conectarse el multímetro o calibrador de lazo para medir la señal de corriente del transmisor?",
+        options: [
+          "En serie dentro del lazo energizado a 24 V DC.",
+          "En paralelo entre los bornes positivo y negativo de la fuente.",
+          "Sin alimentación eléctrica en el lazo."
+        ],
+        correct: 0,
+        explanation: "Correcto. La corriente de lazo (4–20 mA) se mide intercalando el amperímetro/calibrador en serie."
+      },
+      {
+        q: "4. ¿Para qué se aplica presión en sentido ascendente (0%→100%) y descendente (100%→0%) durante la calibración?",
+        options: [
+          "Únicamente para purgar el aire del colector.",
+          "Para cuantificar linealidad, histéresis y repetibilidad del elemento sensor.",
+          "Para verificar el voltaje de la red eléctrica."
+        ],
+        correct: 1,
+        explanation: "Correcto. El ciclo completo ascendente y descendente permite evaluar la histéresis mecánica del diafragma."
+      },
+      {
+        q: "5. Si calibras un transmisor utilizando aceite o agua como fluido de trabajo y existe una diferencia de altura (Δh) entre el patrón y el diafragma del sensor, ¿qué corrección debes aplicar?",
+        options: [
+          "Corrección por cabeza hidrostática: ΔP = ρ × g × Δh.",
+          "Corrección por humedad relativa ambiental.",
+          "No se requiere ninguna corrección si el lazo es de 24 V DC."
+        ],
+        correct: 0,
+        explanation: "Correcto. La columna de fluido líquido genera una presión hidrostática ΔP = ρ·g·Δh que desplaza la lectura si no están al mismo nivel."
+      },
+      {
+        q: "6. ¿Qué exige la trazabilidad metrológica ininterrumpida bajo ISO/IEC 17025?",
+        options: [
+          "Que el transmisor sea de color azul industrial.",
+          "Que tanto el patrón de presión como el multímetro posean certificados de calibración vigentes trazables al SI.",
+          "Que el técnico ajuste el equipo en cada calibración."
+        ],
+        correct: 1,
+        explanation: "Correcto. Todos los patrones e instrumentos auxiliares que influyen en la medición deben tener trazabilidad demostrada al Sistema Internacional (SI)."
+      },
+      {
+        q: "7. Al aplicar una Regla de Decisión con Banda de Guarda (|Error| + U ≤ EMT), ¿qué ocurre si el Error es +0.065 mA, la Incertidumbre U es ±0.025 mA y el EMT es ±0.080 mA?",
+        options: [
+          "El punto se declara CONFORME (PASA) sin restricciones.",
+          "El intervalo |0.065| + 0.025 = 0.090 mA supera el EMT (0.080 mA), quedando en zona INDETERMINADA / NO PASA según la regla.",
+          "Se ignora la incertidumbre U porque es menor que el error."
+        ],
+        correct: 1,
+        explanation: "Correcto. Bajo ISO/IEC 17025, la incertidumbre expandida U se incorpora en la regla de decisión para evitar falsas aceptaciones."
+      },
+      {
+        q: "8. ¿Cuál es el factor de cobertura (k) habitual empleado para expresar la incertidumbre expandida U con un nivel de confianza aproximado del 95.45%?",
+        options: [
+          "k = 1",
+          "k = 2",
+          "k = 10"
+        ],
+        correct: 1,
+        explanation: "Correcto. Conforme a la guía GUM, se utiliza k = 2 para una distribución normal con ~95.45% de nivel de confianza."
+      },
+      {
+        q: "9. ¿Cuándo se debe realizar el ajuste de cero (LRV) y amplitud (URV) de un transmisor en un laboratorio ISO/IEC 17025?",
+        options: [
+          "Siempre, aunque el equipo esté dentro de tolerancia.",
+          "Solo si las desviaciones exceden los criterios de aceptación y el cliente o procedimiento autoriza la intervención.",
+          "Nunca se permite ajustar un transmisor."
+        ],
+        correct: 1,
+        explanation: "Correcto. El ajuste requiere desviación fuera de tolerancia (o solicitud expresa) y autorización documentada."
+      },
+      {
+        q: "10. Tras ejecutar un ajuste de cero y span en un transmisor descalibrado, ¿cuál es el paso obligatorio siguiente?",
+        options: [
+          "Ejecutar una nueva corrida completa ascendente y descendente para documentar los resultados finales As-Left.",
+          "Desconectar el banco inmediatamente sin tomar más lecturas.",
+          "Borrar los datos As-Found para que no aparezcan en el informe."
+        ],
+        correct: 0,
+        explanation: "Correcto. Tras cualquier ajuste debe realizarse la calibración final As-Left y conservar ambos registros (As-Found y As-Left)."
+      }
+    ];
+
+    function renderQuiz() {
+      var container = document.getElementById("quizContainer");
+      var html = "";
+      for (var i = 0; i < QUIZ_QUESTIONS.length; i++) {
+        var item = QUIZ_QUESTIONS[i];
+        var chosen = appState.quiz.answers[i];
+        html += '<div class="quiz-question-card">' +
+          '<strong style="font-size: 0.85rem; color: #f8fafc;">' + item.q + '</strong>' +
+          '<div class="quiz-options">';
+
+        for (var j = 0; j < item.options.length; j++) {
+          var cls = "quiz-option";
+          if (appState.quiz.graded) {
+            if (j === item.correct) cls += " correct";
+            else if (chosen === j && j !== item.correct) cls += " incorrect";
+          }
+          html +=
+            '<label class="' + cls + '">' +
+              '<input type="radio" name="q_' + i + '" value="' + j + '" ' + (chosen === j ? "checked" : "") + ' onchange="selectQuizAnswer(' + i + ',' + j + ')" />' +
+              '<span>' + item.options[j] + '</span>' +
+            '</label>';
+        }
+        html += '</div>';
+
+        if (appState.quiz.graded) {
+          html += '<div class="quiz-feedback">' + item.explanation + '</div>';
+        }
+        html += '</div>';
+      }
+      container.innerHTML = html;
+      document.getElementById("quizScoreBadge").textContent = "Puntuación: " + appState.quiz.score + " / 10";
+    }
+
+    function selectQuizAnswer(qIdx, optIdx) {
+      appState.quiz.answers[qIdx] = optIdx;
+      saveState();
+    }
+
+    function saveTraineeName(val) {
+      appState.quiz.traineeName = val;
+      saveState();
+    }
+
+    function gradeQuiz() {
+      var score = 0;
+      for (var i = 0; i < QUIZ_QUESTIONS.length; i++) {
+        if (appState.quiz.answers[i] === QUIZ_QUESTIONS[i].correct) {
+          score++;
+        }
+      }
+      appState.quiz.graded = true;
+      appState.quiz.score = score;
+      saveState();
+      renderQuiz();
+
+      /* Mostrar constancia DEMO */
+      var certBox = document.getElementById("demoCertificateBox");
+      certBox.style.display = "block";
+      var name = (appState.quiz.traineeName || "").trim() || "Aprendiz en Entrenamiento";
+      document.getElementById("certTraineeName").textContent = name;
+      document.getElementById("certScore").textContent = score + " / 10 (" + (score * 10) + "%)";
+      var totalPts = appState.records.asfound.length + appState.records.asleft.length;
+      document.getElementById("certPoints").textContent = totalPts + " puntos registrados";
+      document.getElementById("certDate").textContent = "Fecha: " + new Date().toLocaleDateString("es-ES");
+
+      showToast("Evaluación calificada: " + score + "/10. Constancia DEMO generada abajo.");
+    }
+
+    function resetQuiz() {
+      appState.quiz.answers = {};
+      appState.quiz.graded = false;
+      appState.quiz.score = 0;
+      saveState();
+      document.getElementById("demoCertificateBox").style.display = "none";
+      renderQuiz();
+      showToast("Cuestionario reiniciado.");
+    }
+
+    /* =========================================================================
+       8. EXPORTACIÓN DE RESUMEN AL PORTAPAPELES (COMPATIBLE CON IFRAME / 360)
+       ========================================================================= */
+    function exportSessionSummary() {
+      var summary =
+        "=== RESUMEN DE PRÁCTICA METROLÓGICA ISO/IEC 17025 (MODO DEMO / PRUEBA) ===\n" +
+        "Aprendiz: " + (appState.quiz.traineeName || "No especificado") + "\n" +
+        "Rango IBC: " + appState.config.lrv + " a " + appState.config.urv + " " + appState.config.unit +
+        " (Clase ±" + appState.config.accuracyClass + "% Span)\n" +
+        "Condiciones Ambientales: " + appState.env.temp + " °C | " + appState.env.hum + " %HR | " + appState.env.baro + " hPa\n" +
+        "Puntos As-Found registrados: " + appState.records.asfound.length + "\n" +
+        "Puntos As-Left registrados: " + appState.records.asleft.length + "\n" +
+        "Evaluación Teórico-Práctica: " + (appState.quiz.graded ? (appState.quiz.score + "/10") : "Pendiente") + "\n" +
+        "AVISO: Simulador en fase de prueba y evaluación. Sin validez para certificados reales.";
+
+      var textarea = document.createElement("textarea");
+      textarea.value = summary;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        showToast("Resumen de la práctica copiado al portapapeles.");
+      } catch (e) {
+        showToast("No se pudo copiar automáticamente.");
+      }
+      document.body.removeChild(textarea);
+    }
+
+    /* =========================================================================
+       9. INICIALIZACIÓN AL CARGAR LA VENTANA
+       ========================================================================= */
+    function initUI() {
+      selectComponent(appState.selectedComponent || "tx");
+      syncChecklistUI();
+
+      document.getElementById("envTemp").value = appState.env.temp;
+      document.getElementById("envHum").value = appState.env.hum;
+      document.getElementById("envBaro").value = appState.env.baro;
+      document.getElementById("fluidDensity").value = appState.env.fluidDensity;
+      document.getElementById("deltaH").value = appState.env.deltaH;
+      calcHydrostatic();
+
+      document.getElementById("cfgUnit").value = appState.config.unit;
+      document.getElementById("cfgLRV").value = appState.config.lrv;
+      document.getElementById("cfgURV").value = appState.config.urv;
+      document.getElementById("cfgClass").value = appState.config.accuracyClass.toFixed(2);
+
+      document.getElementById("trimZeroInput").value = appState.txPhysics.trimZeroMa;
+      document.getElementById("trimSpanInput").value = appState.txPhysics.trimSpanPct;
+      document.getElementById("trimZeroVal").textContent = appState.txPhysics.trimZeroMa.toFixed(3);
+      document.getElementById("trimSpanVal").textContent = appState.txPhysics.trimSpanPct.toFixed(2);
+
+      document.getElementById("uncPattern").value = appState.uncertainty.patternPct;
+      document.getElementById("uncDmm").value = appState.uncertainty.dmmMa;
+      document.getElementById("uncRes").value = appState.uncertainty.resMa;
+      document.getElementById("decisionRule").value = appState.uncertainty.rule;
+
+      document.getElementById("traineeName").value = appState.quiz.traineeName || "";
+
+      setCalibrationStage(appState.sim.stage || "asfound");
+      setPressurePercent(appState.sim.percent || 0, appState.sim.direction || "ASC");
+      renderQuiz();
+      if (appState.quiz.graded) {
+        gradeQuiz();
+      }
+      updateProgressSidebar();
+      switchScreen(appState.activeScreen || "screen1");
+    }
+
+    window.onload = function () {
+      initUI();
+    };
+  </script>
+</body>
+</html>
